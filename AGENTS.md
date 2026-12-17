@@ -20,12 +20,13 @@ Il modello dati è stato creato in `docs/MODELLO_DATI.md` e include:
 ### Entità Principali (3 entità collegate da relazioni):
 
 1. **Filamento** (Bobina di filamento)
-   - Campi: id, nome, marca, colore, materiale, peso_originale, peso_residuo, peso_consumato_totale, percentuale_utilizzo, soglia_allarme, data_creazione
+   - Campi: id, nome, marca, colore, materiale, peso_originale, peso_residuo, peso_consumato_totale, percentuale_utilizzo, soglia_allarme, data_creazione, ultima_modifica
    - Relazione: Uno-a-molti con StampaFilamento
 
 2. **Stampa3D** (Stampa 3D)
    - Campi: id, nome, esito, descrizione, data_creazione, problema_comune, llm_diagnosis_json, consumo_totale_filamento
-   - Enum esito: Successo, Fallimento, Ritiro, Warping, Ostruzione, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle
+   - Enum esito (9 valori): Successo, Fallimento, Ritiro, Warping, Ostruzione, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle
+   - Enum problema_comune (8 valori RF-14): Warping, Stringing, Ritiro, Ostruzione, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle
 
 3. **StampaFilamento** (Associazione molti-a-molti)
    - Campi: id, id_stampa (FK), id_filamento (FK), peso_consumato, data_assegnazione
@@ -49,9 +50,22 @@ Il modello dati è stato creato in `docs/MODELLO_DATI.md` e include:
 
 ### Endpoint API Importanti:
 
-- **GET /health** (RF-16): Restituisce stato servizio, record count, verifica chiave API NVIDIA
-- **POST /inizializza** (RF-15): Popola/rea-popola database da file JSON
-- **POST /api/diagnosis** (RF-6): Chiama LLM NVIDIA per diagnosi stampa, restituisce JSON strutturato
+È stato creato un file di documentazione completa degli endpoint in `docs/API.md`, che include:
+- Tutti i metodi REST con metodo e percorso
+- Formati JSON di richiesta e risposta
+- Codici di errore per ciascun endpoint (200, 400, 404, 409, 422, 500)
+- Esempi di invocazione con curl
+- Endpoint per RB-5: `GET /consumo-materiale`
+- Endpoint per RB-6: `GET /filamenti/{id}/percentuale` (campo `calcolo_coerente`)
+
+Principali endpoint:
+- **GET /health** (RF-16): `{stato, record:{bobine, stampe}, llmConfigurato}`
+- **POST /inizializza** (RF-15): Popola/rea-popola database da file JSON → `{record:{bobine, stampe}}`
+- **POST /api/diagnosis** (RF-6): Diagnosi LLM NVIDIA → JSON strutturato o errore amichevole
+- **GET /stampe** (RF-10): Con filtri opzionali (nome, esito, materiale, data_inizio, data_fine)
+- **POST /stampe** (RF-3): Validazione RB-2 (422) e RB-3 (409)
+- **GET /consumo-materiale** (RB-5): Consumo cumulativo per materiale
+- **GET /filamenti/{id}/percentuale** (RB-6): Percentuale utilizzo bobina + `calcolo_coerente`
 
 ## Linee Guida per gli Agenti
 
@@ -97,7 +111,7 @@ PrintLab/
 - **Non sovrascrivere i dati utente**: L'inizializzazione all'avvio deve controllare se il DB ha dati esistenti prima di popolare
 - **Non rimuovere l'entità StampaFilamento**: È essenziale per la relazione molti-a-molti tra stampe e filamenti con peso specifico
 - **Non dimenticare le convalenze RB-2**: Impedire il salvataggio stampa se peso consumato > residuo bobina
-- **Non ignorare l'enum problema_comune**: Deve contenere esattamente i 9 valori specificati RF-14
+- **Non ignorare l'enum problema_comune**: Deve contenere esattamente gli **8 valori** specificati RF-14 (Warping, Stringing, Ritiro, Ostruzione, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle) — **diverso da esito** (9 valori)
 
 ### Bisogni Futuri (da monitorare):
 
@@ -112,5 +126,8 @@ PrintLab/
 - **MODELLO_DATI.md** creato con modello dati completo che soddisfa tutti i requisiti RF1-RF16 e RB1-RB6
 - Aggiunta distinzione chiara tra inizializzazione automatica all'avvio vs bottone manuale "Inizializza DB"
 - Modellazione relazione molti-a-molti tramite entità di associazione StampaFilamento
+- **Fix coerenza**: `problema_comune` come ENUM 8 valori RF-14 (diverso da `esito` 9 valori)
+- **Fix API.md**: typo `calcolo_coerente`, unificato `GET /stampe` con filtri opzionali
+- **Aggiornato AGENTS.md** con enum distinti, endpoint RB-5/RB-6, codici errore completi
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
