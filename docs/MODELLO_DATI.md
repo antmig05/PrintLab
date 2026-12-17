@@ -52,7 +52,7 @@ Questa entità registra ciascun lavoro di stampa 3D effettuato, con l'esito e il
 | `esito` | `ENUM('Successo', 'Fallimento', 'Ritiro', 'Warping', 'Ostruzione', 'Delaminazione', 'Ponteggio fallito', 'Arricciamento (Curling)', 'Piccole bolle') | Risultato principale della stampa. | `NOT NULL` |
 | `descrizione` | `TEXT` | Descrizione libera degli eventuali difetti o osservazioni. | `NULLABLE` |
 | `data_creazione` | `DATETIME` | Data e ora in cui la stampa è stata registrata. | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` |
-| `problema_comune` | `VARCHAR(50)` | Problema selezionato dal menu a tendina RF-14 (usato per la diagnosi LLM). | `NULLABLE` |
+| `problema_comune` | `ENUM('Warping', 'Stringing', 'Ritiro', 'Ostruzione', 'Delaminazione', 'Ponteggio fallito', 'Arricciamento (Curling)', 'Piccole bolle')` | Problema selezionato dal menu a tendina RF-14 (usato per la diagnosi LLM). | `NULLABLE` |
 | `llm_diagnosis_json` | `JSON` | Oggetto JSON strutturato ricevuto dal LLM al termine della diagnosi. | `NULLABLE` |
 | `consumo_totale_filamento` | `DECIMAL(10,2)` | Peso totale di filamento consumato per questa stampa (somma dei pesi delle associazioni). | `>= 0` |
 

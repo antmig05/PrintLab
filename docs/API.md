@@ -308,10 +308,15 @@ curl -i -X DELETE http://localhost:8080/filamenti/1
 ## 5. Gestione Stampe 3D (Entità Stampa3D)
 
 ### GET /stampe
-Restituisce l'elenco di tutte le stampe 3D registrate.
+Restituisce l'elenco di tutte le stampe 3D registrate, con supporto a filtri opzionali.
 
 **Request:**
-- Nessun parametro richiesto
+Parametri query opzionali:
+- `nome` - Filtra per nome parziale della stampa
+- `esito` - Filtra per esito (es. Successo, Fallimento, Warping, Ostruzione, Ritiro, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle)
+- `materiale` - Filtra per materiale delle bobine usate (PLA, ABS, PETG, TPU, PVA, Other)
+- `data_inizio` - Data inizio intervallo (formato ISO 8601, es. 2026-12-01)
+- `data_fine` - Data fine intervallo (formato ISO 8601)
 
 **Response:**
 ```json
@@ -322,6 +327,8 @@ Restituisce l'elenco di tutte le stampe 3D registrate.
     "esito": "Successo",
     "descrizione": "Stampa di prova per verifica dimensionale",
     "data_creazione": "2026-12-17T10:30:00",
+    "problema_comune": null,
+    "llm_diagnosis_json": null,
     "consumo_totale_filamento": 250,
     "filamenti_assoc": [
       {"id_filamento": 1, "peso_consumato": 150},
@@ -332,11 +339,15 @@ Restituisce l'elenco di tutte le stampe 3D registrate.
 ```
 
 **Codici di errore:**
-- `200 OK` - Elenco restituito correttamente
+- `200 OK` - Elenco restituito correttamente (anche se vuoto)
 
 **Esempio curl:**
 ```bash
+# Tutte le stampe
 curl -i GET http://localhost:8080/stampe
+
+# Con filtri
+curl -i "GET http://localhost:8080/stampe?esito=Warping&materiale=PLA&data_inizio=2026-12-01"
 ```
 
 ---
@@ -421,29 +432,6 @@ curl -i GET http://localhost:8080/stampe/1
 
 ---
 
-### GET /stampe
-Restituisce l'elenco di stampe filtrate/ricercate.
-
-**Request:**
-Parametri query opzionali:
-- `nome` - Filtra per nome parziale della stampa
-- `esito` - Filtra per esito (es. Successo, Fallimento)
-- `materiale` - Filtra per materiale delle bobine usate
-- `data_inizio` - Data inizio intervallo (formato ISO)
-- `data_fine` - Data fine intervallo (formato ISO)
-
-**Response:** Stessa format di GET /stampe (lista di stampe)
-
-**Codici di errore:**
-- `200 OK` - Risultati del filtro restituiti
-
-**Esempio curl:**
-```bash
-curl -i "GET http://localhost:8080/stampe?esito=Warping&materiale=PLA"
-```
-
----
-
 ## 6. Regole di Business negli Endpoint
 
 ### Punto 5: Tracciamento Consumo Cumulativo per Tipo di Materiale (RB-5)
@@ -515,7 +503,7 @@ Restituisce i calcoli di percentuale di utilizzo per una specifica bobina.
   "peso_residuo": 450,
   "peso_consumato": 550,
   "percentuale_utilizzo": 55.0,
-  "calcolo_ccoerente": true
+  "calcolo_coerente": true
 }
 ```
 
