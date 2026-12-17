@@ -264,52 +264,6 @@ Il sistema supporta due distinte modalità di inizializzazione, ciascuna con un 
 
 ---
 
-## 6. Endpoint API Relativi al Modello
-
-### 6.1. GET /health
-Restituisce lo stato del servizio e informazioni sul modello dati:
-
-```json
-{
-  "stato": "ok",
-  "record": {
-    "bobine": 5,
-    "stampe": 12
-  },
-  "llmConfigurato": true/false
-}
-```
-- Verifica che la chiave API NVIDIA sia definita e non vuota nel file di configurazione.
-- Restituisce sempre `200 OK`, anche se la chiave API manca o è vuota (ma `llmConfigurato` sarà `false`).
-
-
-### 6.3. POST /api/diagnosis
-Accetta l'ID di una stampa e il problema comune selezionato, chiama l'LLM NVIDIA e restituisce un JSON strutturato:
-
-**Request:**
-```json
-{
-  "id_stampa": 3,
-  "problema_comune": "Warping"
-}
-```
-
-**Response (esempio):**
-```json
-{
-  "problema": "Warping",
-  "gravita": "Alta",
-  "cause_possible": ["Piattaforma non livellata, temperatura eccessiva, adesione insufficiente"],
-  "soluzione": "Livellare la piattaforma, utilizzare un adesivo (spray stick, kapton), ridurre la temperatura della prima ripresa",
-  "azioni_consigliate": ["Livellare il letto prima di ogni stampa, aumentare l'adesione con una brim", "Ridurre la temperatura di stampa del 5-10°C"],
-  "parametri_raccomandati": {"temperatura": 200, "velocità_ripresa": 30, "adesione": "brim a 10mm"}
-}
-```
-
-Se l'LLM non è configurato o l'API fallisce, la risposta deve contenere un campo `errore` descrittivo invece dei campi di soluzione, e l'interfaccia deve mostrare il messaggio amichevole specificato in RF-7 e Criterio 5.5.
-
----
-
 ## 7. Summary del Modello
 
 | Entità | PK | FK | Campi Chiave | Vincoli Principali |
