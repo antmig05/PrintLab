@@ -282,12 +282,6 @@ Restituisce lo stato del servizio e informazioni sul modello dati:
 - Verifica che la chiave API NVIDIA sia definita e non vuota nel file di configurazione.
 - Restituisce sempre `200 OK`, anche se la chiave API manca o è vuota (ma `llmConfigurato` sarà `false`).
 
-### 6.2. POST /inizializza
-Popola il database con dati di partenza da `data/initial-data.json`:
-- Crea le bobine filamento specificate.
-- Crea le stampe di esempio con le loro associazioni filamento-peso.
-- Aggiorna i pesi residui delle bobine di conseguenza.
-- Restituisce il conteggio dei record inseriti.
 
 ### 6.3. POST /api/diagnosis
 Accetta l'ID di una stampa e il problema comune selezionato, chiama l'LLM NVIDIA e restituisce un JSON strutturato:
