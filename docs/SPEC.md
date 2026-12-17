@@ -27,7 +27,7 @@ L'obiettivo di questo progetto è costruire un'applicazione **JavaFX** con un ba
 | **RF‑12** | L'utente riceve **notifiche** quando il residuo di una bobina scende sotto una soglia configurabile (es. di default 100g). |
 | **RF‑13** | L'applicazione mostra una **panoramica visiva** del livello residuo di tutte le bobine con indicatori colorati (verde, giallo, rosso) per stato di disponibilità. |
 | **RF‑14** | L'interfaccia Diagnosi AI espone un **menu a tendina "Problema comune"** con un elenco prestabilito di problemi frequenti di stampa 3D (Warping, Stringing, Ritiro, Ostruzione, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle), permettendo all'utente di selezionare rapidamente un problema. |
-| **RF‑15** | L'applicazione espone un endpoint `POST /inizializza` che, tramite un pulsante nell'interfaccia, popola il database locale con dati di partenza letti da un file JSON contenente l'elenco iniziale di bobine e stampe di esempio. |
+| **RF‑15** | L'applicazione espone un endpoint `POST /inizializza` che, tramite un pulsante nell'interfaccia, cancella tutti i dati presenti nel database e li ricarica con dati di partenza letti da un file JSON contenente l'elenco iniziale di bobine e stampe di esempio. |
 | **RF‑16** | L'applicazione espone un endpoint `GET /health` che verifica lo stato del servizio, restituendo { "stato": "ok", "record": { ... },"llmConfigurato": true/false } e verificando che la chiave api è definita e non vuota (risponde 200 anche se la chiave non c'è). |
 
 ---
