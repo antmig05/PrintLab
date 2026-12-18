@@ -39,6 +39,17 @@ flowchart TD
 4. Se anche RB-3 passa, la catena arriva a Handler1 che aggiorna i campi della bobina
 5. Infine, il salvataggio viene confermato in database
 
+### Classi di Implementazione
+| Classe | Ruolo | Package |
+|--------|-------|---------|
+| `PrintValidationChain` | Catena principale, coordina la sequenza handler | `com.printlab.validation.chain` |
+| `Rb2Handler` | Verifica RB-2: peso consumato ≤ residuo disponibile | `com.printlab.validation.handler` |
+| `Rb3Handler` | Verifica RB-3: somma pesi ≤ peso totale bobine associate | `com.printlab.validation.handler` |
+| `Rb1Handler` | Esegue RB-1: aggiorna automaticamente `peso_residuo` e `peso_consumato_totale` | `com.printlab.validation.handler` |
+| `Rb4Handler` | Verifica RB-4: controlla soglia allarme, emette evento Observer | `com.printlab.validation.handler` |
+| `ValidationContext` | DTO che trasporta dati validazione (stampa, filamenti, pesi) tra handler | `com.printlab.validation` |
+| `ValidationException` | Eccezione base con codice errore HTTP (422, 409) | `com.printlab.exception` |
+
 ---
 
 ## 2. Observer - Allerta Livello Basso Filamento con Refresh GUI
@@ -67,6 +78,17 @@ flowchart TD
 5. `CtrlS1` aggiorna l'indicatore visivo: se `residuo < soglia_allarme` (default 100g) → mostra icona rossa; se `residuo < 30% * peso_originale` → giallo; altrimenti verde
 6. `CtrlS2` aggiorna la tabella con i nuovi valori di residuo e percentuale
 7. L'utente vede immediatamente il refresh dell'interfaccia con eventuali cambi di colore
+
+### Classi di Implementazione
+| Classe | Ruolo | Package |
+|--------|-------|---------|
+| `FilamentoObservable` | Subject: estende entità Filamento, notifica cambiamenti `peso_residuo`/`soglia_allarme` | `com.printlab.model.observable` |
+| `ObservationManager` | Registry centrale: registra/deregistra osservatori, propaga notifiche | `com.printlab.observer` |
+| `FilamentoObserver` | Interface: `onFilamentoChanged(FilamentoEvent event)` | `com.printlab.observer` |
+| `CtrlS1_Panoramica` | Observer: aggiorna dashboard, indicatori stato bobine (rosso/giallo/verde) | `com.printlab.ui.controller` |
+| `CtrlS2_Stampe` | Observer: refresh tabella stampe con nuovi residui/percentuali | `com.printlab.ui.controller` |
+| `CtrlS3_DettaglioBobine` | Observer: aggiorna vista dettaglio, filtri, statistiche materiale | `com.printlab.ui.controller` |
+| `FilamentoEvent` | Evento: contiene `Filamento`, campo modificato, vecchio/nuovo valore | `com.printlab.observer.event` |
 
 ---
 
@@ -107,6 +129,19 @@ flowchart TD
 4. Facade restituisce risultato (successo/errore)
 5. CtrlS2 aggiorna la vista e mostra messaggio di conferma o errore
 
+### Classi di Implementazione
+| Classe | Ruolo | Package |
+|--------|-------|---------|
+| `PrintLabFacade` | Facade principale: interfaccia unificata per tutti i controller UI | `com.printlab.facade` |
+| `FilamentoService` | Service: logica business filamenti (CRUD, inizializzazione, query) | `com.printlab.service` |
+| `StampaService` | Service: logica business stampe (CRUD, filtri, validazione, diagnostica) | `com.printlab.service` |
+| `FilamentoRepository` | Repository: accesso dati JPA per entità Filamento | `com.printlab.repository` |
+| `StampaRepository` | Repository: accesso dati JPA per entità Stampa3D | `com.printlab.repository` |
+| `StampaFilamentoRepository` | Repository: accesso dati JPA per entità associazione StampaFilamento | `com.printlab.repository` |
+| `PrintValidationChain` | Chain of Responsibility: validazione RB-1→RB-6 (iniettata nel Facade) | `com.printlab.validation.chain` |
+| `ObservationManager` | Observer registry: notifica UI su cambiamenti filamento (iniettato nel Facade) | `com.printlab.observer` |
+| `LlmDiagnosisService` | Service: orchestra Generatore → Validatore → Revisione per `/api/diagnosis` | `com.printlab.service.llm` |
+
 ---
 
 ## 4. Reflection - Validazione e Revisione della Diagnosi LLM
@@ -138,6 +173,18 @@ flowchart TD
    - coerenza di base dei parametri raccomandati con il materiale usato (es. temperatura ugello/piatto compatibile con il PLA)
 4. Se rileva un difetto (es. campo mancante o temperatura fuori range) e il limite massimo di iterazioni (es. 1–2 tentativi) non è stato raggiunto, reinvia il feedback specifico al **Generatore** per correggere la risposta
 5. Appena la risposta supera il controllo, il JSON viene salvato in `Stampa3D.llm_diagnosis_json` e mostrato nella colonna Diagnosi AI di S1; in caso contrario viene restituito il messaggio di fallback amichevole (RF-7)
+
+### Classi di Implementazione
+| Classe | Ruolo | Package |
+|--------|-------|---------|
+| `LlmDiagnosisService` | Orchestratore: coordina ciclo Generatore → Validatore → Revisione (max 2-3 iterazioni) | `com.printlab.service.llm` |
+| `DiagnosisGenerator` | Generatore: chiama API NVIDIA LLM con prompt contestuale (stampa + problema + materiale) | `com.printlab.service.llm` |
+| `DiagnosisValidator` | Validatore/Critico: verifica schema JSON + coerenza parametri vs materiale bobina | `com.printlab.service.llm` |
+| `DiagnosisReflectionLoop` | Ciclo Reflection: gestisce iterazioni, feedback, tentativi massimi, fallback | `com.printlab.service.llm` |
+| `DiagnosisRequest` | DTO input: `stampaId`, `problemaComune`, `materialeFilamento` | `com.printlab.dto.llm` |
+| `DiagnosisResponse` | DTO output strutturato: `problema`, `gravita`, `causePossibili`, `soluzione`, `azioniConsigliate`, `parametriRaccomandati` | `com.printlab.dto.llm` |
+| `DiagnosisFallback` | Fallback amichevole RF-7: messaggio errore localizzato quando LLM non configurato/fallisce | `com.printlab.service.llm` |
+| `NvidiaLlmClient` | Client HTTP: chiamata API NVIDIA, gestione auth, timeout, retry | `com.printlab.client.llm` |
 
 ---
 
