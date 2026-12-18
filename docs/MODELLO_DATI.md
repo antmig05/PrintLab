@@ -235,9 +235,12 @@ L'endpoint `POST /inizializza` deve popolare il database con dati di partenza le
 Il sistema supporta due distinte modalità di inizializzazione, ciascuna con un comportamento specifico:
 
 **1. Inizializzazione automatica all'avvio del servizio**
-- Descrizione: Al primo avvio del servizio Spring Boot, se il database MySQL è vuoto (non contiene record nella tabella `Filamento`), il sistema popola automaticamente il database con i dati di esempio presenti nel file `data/initial-data.json`.
-- Condizione di attivazione: Database vuoto (nessun record in `Filamento`).
-- Azioni eseguite:
+- Descrizione: Al primo avvio del servizio Spring Boot, il sistema verifica lo stato del database MySQL:
+  - Se il database **NON ESISTE**: lo crea (schema + tabelle) e lo popola automaticamente con i dati di esempio presenti nel file `data/initial-data.json`.
+  - Se il database **ESISTE ED È VUOTO** (non contiene record nella tabella `Filamento`): lo popola automaticamente con i dati di esempio presenti nel file `data/initial-data.json`.
+  - Se il database **ESISTE E HA DATI**: l'inizializzazione viene **lasciata invariata** - i dati esistenti non vengono sovrascritti, proteggendo le personalizzazioni e il lavoro svolto dall'utente. Questo corrisponde al requisito SPEC "se pieno non fa nulla".
+- Condizione di attivazione: Avvio del servizio Spring Boot.
+- Azioni eseguite (solo se DB non esiste o è vuoto):
   - Vengono inseriti i filamenti di esempio (con marca, colore, materiale, peso, nome).
   - Vengono inserite le stampe di esempio collegate alle bobine specificate con i relativi pesi di consumo e esiti.
   - I campi `peso_residuo` delle bobine vengono impostati in base ai consumi delle stampe di esempio.
@@ -249,7 +252,7 @@ Il sistema supporta due distinte modalità di inizializzazione, ciascuna con un 
 - Descrizione: L'utente può fare clic sul pulsante "Inizializza DB" presente nella schermata S1 – Panoramica Generale in qualsiasi momento per resettare il database.
 - Condizione di attivazione: Utente esplicito che clicca sul bottone (indipendentemente dallo stato attuale del database).
 - Azioni eseguite:
-  - Vengono **cancellati tutti i dati presenti** nel database (tutte le tabelle: `Filamento`, `Stampa3D`, `StampaFilamento`).
+  - Se il database non esiste viene creato, altrimenti vengono **cancellati tutti i dati presenti** nel database (tutte le tabelle: `Filamento`, `Stampa3D`, `StampaFilamento`).
   - Vengono letti i dati dal file `data/initial-data.json` presenti nel classpath.
   - Vengono inseriti nuovamente i filamenti di esempio, le stampe di esempio e le relative associazioni.
   - I pesi residui delle bobine vengono reimpostati secondo i consumi delle stampe di esempio.
@@ -261,9 +264,7 @@ Il sistema supporta due distinte modalità di inizializzazione, ciascuna con un 
 - L'inizializzazione all'avvio protegge i dati utente esistenti (non li sovrascrive se il database è già stato popolato).
 - Il bottone "Inizializza DB" permette un reset completo quando l'utente desidera rimuovere tutti i dati e ricominciare da zero.
 - Entrambe le modalità leggono dallo stesso file `data/initial-data.json` e popolano il database con lo stesso numero e tipo di dati di esempio (bobine con marca, colore, materiale, peso, nome; stampe di esempio collegate a quelle bobine con pesi ed esiti vari).
-
----
-
+- **Chiave**: L'inizializzazione automatica gestisce anche il caso "database non esistente" (lo crea e popola), mentre il bottone manuale fa sempre reset completo.
 ## 7. Summary del Modello
 
 | Entità | PK | FK | Campi Chiave | Vincoli Principali |

@@ -69,16 +69,16 @@ Popola o re-popola il database con dati di partenza dal file `data/initial-data.
 - *Nessun altro codice: l'endpoint restituisce sempre 200*
 
 **Nota sulle modalità di inizializzazione:**
-- **Inizializzazione all'avvio**: Se il database è vuoto al primo avvio, viene popolato automaticamente dai dati di esempio. Se il database contiene già dati, l'operazione viene **lasciata invariata** per proteggere le personalizzazioni dell'utente.
-- **Bottone manuale "Inizializza DB"**: Cancella **tutti** i dati presenti nel database e li ricarica dai dati di esempio. Questa operazione sovrascrive qualsiasi dato esistente.
+- **Inizializzazione all'avvio (AUTOMATICA)**: All'avvio di Spring Boot, il sistema verifica lo stato del database:
+  - Se il database **NON ESISTE**: lo crea (schema + tabelle) e lo popola con i dati di esempio da `data/initial-data.json`.
+  - Se il database **ESISTE ED È VUOTO** (nessun record in `Filamento`): lo popola con i dati di esempio da `data/initial-data.json`.
+  - Se il database **ESISTE E HA DATI**: l'operazione viene **lasciata invariata** per proteggere le personalizzazioni dell'utente.
+- **Bottone manuale "Inizializza DB" (MANUALE)**: Cancella **tutti** i dati presenti nel database e li ricarica dai dati di esempio. Se il database non esiste viene creato. Questa operazione sovrascrive qualsiasi dato esistente.
 
 **Esempio curl:**
 ```bash
 curl -i -X POST http://localhost:8080/inizializza
 ```
-
----
-
 ## 3. Diagnosi LLM
 
 ### POST /api/diagnosis
