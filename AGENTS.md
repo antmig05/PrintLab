@@ -46,10 +46,12 @@ Il modello dati è stato creato in `docs/MODELLO_DATI.md` e include:
 
 ### Comportamento Inizializzazione (come specificato in MODELLO_DATI.md):
 
-- **Avvio automatico**: Se database vuoto → popolato da `data/initial-data.json`; se database ha dati → **lasciato invariato** (protegge personalizzazioni)
-- **Bottone manuale "Inizializza DB"**: Cancella tutti i dati e ricarica dal file JSON (permette reset completo)
+- **Avvio automatico (AUTOMATICO all'avvio del servizio Spring Boot)**: Il sistema verifica lo stato del database MySQL all'avvio:
+  - Se il database **NON ESISTE**: lo crea (schema + tabelle) e lo popola da `data/initial-data.json`
+  - Se il database **ESISTE ED È VUOTO** (nessun record in `Filamento`): lo popola da `data/initial-data.json`
+  - Se il database **ESISTE E HA DATI**: **lasciato invariato** (protegge personalizzazioni utente)
+- **Bottone manuale "Inizializza DB" (MANUALE)**: Cancella tutti i dati e ricarica dal file JSON (permette reset completo). Se il database non esiste viene creato.
 - Questa distinzione riflette le specifiche RF-15 e Scenario 3.4 del SPEC
-
 ### Documentazione API (API.md)
 
 Il file `docs/API.md` contiene la documentazione completa di tutti gli endpoint REST (587 righe, 8 sezioni):

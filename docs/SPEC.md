@@ -66,12 +66,15 @@ L'obiettivo di questo progetto è costruire un'applicazione **JavaFX** con un ba
 
 ### 3.4. Inizializzazione database 
 - **Attore**: Utente finale (singolo), in fase di prima installazione o reset dati.
-- **Precondizione**: L'applicazione è avviata, il database MySQL è collegato ma vuoto (o si desidera resettare i dati).
+- **Precondizione**: L'applicazione è avviata, il database MySQL è collegato (può non esistere, essere vuoto, o contenere dati).
 - **Events**:
-  1. All'avvio del servizio se il db esiste ed è vuoto viene inizializzato con i dati in `data/initial-data.json`, altrimenti se pieno non fa nulla
+  1. **Inizializzazione AUTOMATICA all'avvio del servizio**: All'avvio di Spring Boot, il sistema verifica lo stato del database:
+     - Se il database **NON ESISTE**: lo crea (schema + tabelle) e lo popola con i dati di `data/initial-data.json`
+     - Se il database **ESISTE ED È VUOTO** (nessun record in `Filamento`): lo popola con i dati di `data/initial-data.json`
+     - Se il database **ESISTE E HA DATI**: **NON FA NULLA** - lascia invariato il database (protegge personalizzazioni utente)
   2. L'utente fa clic sul pulsante "Inizializza DB" presente nella schermata S1 – Panoramica Generale (o nella schermata di benvenuto).
   3. L'applicazione invia una richiesta `POST /inizializza`.
-  4. Se il database non esiste viene creato, altrimenti vengono cancellati tutti i dati e sovrascritti
+  4. **Inizializzazione MANUALE (bottone)**: Se il database non esiste viene creato, altrimenti vengono cancellati tutti i dati e sovrascritti con i dati di `data/initial-data.json`
   5. Il backend legge il file JSON locale (classpath: `data/initial-data.json`) contenente l'elenco di bobine di esempio e di stampe di esempio.
   6. I dati vengono inseriti nel database: inizialmente un numero definito di bobine (con marca, colore, materiale, peso, nome) e un numero di stampe di esempio (collegate a quelle bobine con pesi e esiti vari).
   7. Al termine, l'utente vede i dati inseriti nell'elenco bobine e stampe, pronto per essere utilizzato sin dall'avvio senza dover inserire manualmente i dati di base.
@@ -195,7 +198,7 @@ Componenti principali:
 > **DATO** l'utente fa clic sul pulsante "Inizializza DB" nella schermata S1
 > **QUANDO** l'applicazione invia la richiesta `POST /inizializza`
 > **E** il backend legge il file JSON locale `data/initial-data.json` contenente dati di partenza per bobine e stampe
-> **E** i dati vengono inseriti nel database: un numero definito di bobine (con marca, colore, peso, nome) e un numero di stampe di esempio (collegate a quelle bobine con pesi e esiti vari)
+> **E** i dati vengono inseriti nel database: un numero definito di bobine (con marca, materiale, colore, peso, nome) e un numero di stampe di esempio (collegate a quelle bobine con pesi ed esiti vari)
 > **ALLORA** il database viene popolato e l'utente vede i nuovi record nell'elenco bobine e nell'elenco stampe (schermata S2); compare un messaggio di conferma "Database inizializzato con successo con X bobine e Y stampe di esempio".
 
 ### 5.11. Panoramica visiva livello bobine
