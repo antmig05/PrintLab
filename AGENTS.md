@@ -10,8 +10,10 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
-  - `docs/MODELLO_DATI.md` - Modello dati creato di recente (in fase di sviluppo)
-  - `AGENTS.md` - Questo file di contesto per gli agenti (in fase di setup)
+  - `docs/MODELLO_DATI.md` - Modello dati completo (soddisfa RF1-RF16 e RB1-RB6)
+  - `docs/API.md` - Documentazione completa endpoint REST (587 righe, 8 sezioni)
+  - `docs/DESIGN.md` - Design patterns architetturali (Chain of Responsibility, Observer, Facade, Reflection)
+  - `AGENTS.md` - Questo file di contesto per gli agenti
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -48,17 +50,47 @@ Il modello dati è stato creato in `docs/MODELLO_DATI.md` e include:
 - **Bottone manuale "Inizializza DB"**: Cancella tutti i dati e ricarica dal file JSON (permette reset completo)
 - Questa distinzione riflette le specifiche RF-15 e Scenario 3.4 del SPEC
 
+### Documentazione API (API.md)
+
+Il file `docs/API.md` contiene la documentazione completa di tutti gli endpoint REST (587 righe, 8 sezioni):
+
+1. **Endpoint di Salute** - `GET /health` (RF-16): stato servizio, conteggio record, verifica configurazione LLM NVIDIA
+2. **Inizializzazione Database** - `POST /inizializza` (RF-15): popola/re-popola DB da `data/initial-data.json`, con distinzione avvio automatico vs bottone manuale
+3. **Diagnosi LLM** - `POST /api/diagnosis` (RF-6): accetta id_stampa + problema_comune, chiama LLM NVIDIA, restituisce JSON strutturato o errore amichevole (RF-7)
+4. **Gestione Filamenti (CRUD)** - `GET/POST/PUT/DELETE /filamenti` e `GET /filamenti/{id}`: creazione, lettura, aggiornamento, eliminazione bobine con validazioni
+5. **Gestione Stampe 3D (CRUD)** - `GET/POST /stampe` e `GET /stampe/{id}`: registrazione stampe con associazione multi-bobina, filtri opzionali (nome, esito, materiale, date)
+6. **Regole Business RB-5** - `GET /consumo-materiale`: consumo cumulativo raggruppato per materiale con query SQL equivalente
+7. **Regole Business RB-6** - `GET /filamenti/{id}/percentuale`: calcolo percentuale utilizzo + campo `calcolo_coerente` per verificare coerenza dati
+8. **Riepilogo Codici Errore** - Tabella completa: 200, 400, 404, 409 (RB-3), 422 (RB-2), 500
+9. **Esempi Completi** - Flussi curl per registrazione stampa, inizializzazione DB, gestione errori
+
+Formati risposta chiave:
+- `/health` → `{stato, record:{bobine, stampe}, llmConfigurato}`
+- `/inizializza` → `{record:{bobine, stampe}}`
+- `/api/diagnosis` → JSON diagnosi o `{errore: "messaggio amichevole"}`
+- `/consumo-materiale` → Array per materiale con consumo_totale, peso_totale_originale, residuo_totale
+- `/filamenti/{id}/percentuale` → `{id, nome, peso_originale, peso_residuo, peso_consumato, percentuale_utilizzo, calcolo_coerente}`
+
+### Design Patterns Architetturali (DESIGN.md)
+
+Il file `docs/DESIGN.md` documenta 4 pattern principali adottati per risolvere problemi architetturali specifici:
+
+1. **Chain of Responsibility** - Validazione regole business RB-1→RB-6 prima salvataggio stampa
+   - Handler sequenziali: RB-2 (peso ≤ residuo) → RB-3 (somma ≤ totale) → RB-1 (aggiorna residuo) → RB-4 (allarme soglia)
+   - Restituisce errori specifici: 422 (RB-2), 409 (RB-3)
+
+2. **Observer** - Allerta livello basso filamento con refresh GUI automatico
+   - `FilamentoObservable` rileva cambiamenti `peso_residuo` → `ObservationManager` notifica 3 controller UI (S1, S2, S3)
+   - Indicatori visivi: rosso (< soglia), giallo (< 30% originale), verde (ok)
+
+3. **Facade** - Interfaccia unica per 3 UI JavaFX (S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine)
+   - `PrintLabFacade` nasconde complessità backend: inizializzazione, caricamento dati, salvataggio con validazione, filtraggio, health check, consumo materiale, percentuale filamento
+
+4. **Reflection (Agentic)** - Validazione e revisione diagnosi LLM su `POST /api/diagnosis`
+   - Ciclo Generatore (LLM NVIDIA) → Validatore/Critico (schema JSON + coerenza materiale) → Revisione mirata → Salvataggio o fallback amichevole
+   - Garantisce output strutturato valido e parametri coerenti col materiale (es. temperature PLA vs ABS)
+
 ### Endpoint API Importanti:
-
-È stato creato un file di documentazione completa degli endpoint in `docs/API.md`, che include:
-- Tutti i metodi REST con metodo e percorso
-- Formati JSON di richiesta e risposta
-- Codici di errore per ciascun endpoint (200, 400, 404, 409, 422, 500)
-- Esempi di invocazione con curl
-- Endpoint per RB-5: `GET /consumo-materiale`
-- Endpoint per RB-6: `GET /filamenti/{id}/percentuale` (campo `calcolo_coerente`)
-
-Principali endpoint:
 - **GET /health** (RF-16): `{stato, record:{bobine, stampe}, llmConfigurato}`
 - **POST /inizializza** (RF-15): Popola/rea-popola database da file JSON → `{record:{bobine, stampe}}`
 - **POST /api/diagnosis** (RF-6): Diagnosi LLM NVIDIA → JSON strutturato o errore amichevole
@@ -98,8 +130,10 @@ Principali endpoint:
 ```
 PrintLab/
 ├── docs/
-│   ├── SPEC.md          # Specifications complete (non modificare)
-│   └── MODELLO_DATI.md  # Data model (può evolvere con il progetto)
+│   ├── SPEC.md          # Specifiche complete (non modificare)
+│   ├── MODELLO_DATI.md  # Modello dati (soddisfa RF1-RF16, RB1-RB6)
+│   ├── API.md           # Documentazione completa endpoint REST
+│   └── DESIGN.md        # Design patterns architetturali
 ├── AGENTS.md            # Questo contesto per agenti
 ├── src/                 # Codice sorgente Java/JavaFX
 ├── data/                # File dati iniziali (initial-data.json)
@@ -124,10 +158,12 @@ PrintLab/
 ## Modifica Recenti
 
 - **MODELLO_DATI.md** creato con modello dati completo che soddisfa tutti i requisiti RF1-RF16 e RB1-RB6
+- **API.md** creato con documentazione completa 8 sezioni: health, inizializza, diagnosis, filamenti CRUD, stampe CRUD, RB-5 consumo-materiale, RB-6 percentuale, codici errore, esempi curl
+- **DESIGN.md** creato con 4 design patterns: Chain of Responsibility (validazione RB), Observer (allerta basso livello + refresh GUI), Facade (interfaccia unica 3 UI), Reflection (validazione LLM con ciclo revisione)
 - Aggiunta distinzione chiara tra inizializzazione automatica all'avvio vs bottone manuale "Inizializza DB"
 - Modellazione relazione molti-a-molti tramite entità di associazione StampaFilamento
 - **Fix coerenza**: `problema_comune` come ENUM 8 valori RF-14 (diverso da `esito` 9 valori)
 - **Fix API.md**: typo `calcolo_coerente`, unificato `GET /stampe` con filtri opzionali
-- **Aggiornato AGENTS.md** con enum distinti, endpoint RB-5/RB-6, codici errore completi
+- **Aggiornato AGENTS.md** con enum distinti, endpoint RB-5/RB-6, codici errore completi, documentazione API.md e DESIGN.md
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
