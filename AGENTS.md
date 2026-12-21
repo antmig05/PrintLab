@@ -153,6 +153,8 @@ Il file `docs/PLAN.md` contiene il piano di sviluppo completo con **42 task** su
 
 6. **Testing senza LLM reale**: Tutti i test automatizzati (unit + integration) in **entrambi i moduli** (`/service` e `/app`) devono usare **mock per NvidiaLlmClient** - nessuna connessione al modello NVIDIA reale durante i test.
 
+7. **Proprietà LLM (configurazione esterna)**: Le proprietà `nvidia.api.key`, `llm.base-url` e `llm.model` vanno inserite nel file `service/config/application.properties` (gestito dall'utente, escluso da git tramite `service/config/.gitignore`). Il file principale `service/src/main/resources/application.properties` le dichiara come placeholder vuoti e importa opzionalmente il file esterno tramite `spring.config.import=optional:file:config/application.properties[]`.
+
 ### Struttura File Importante:
 
 ```
@@ -165,6 +167,8 @@ PrintLab/
 │   └── PLAN.md          # Piano di sviluppo (42 task, 46 sessioni)
 ├── AGENTS.md            # Questo contesto per agenti
 ├── service/             # Modulo Spring Boot (backend)
+│   └── config/
+│       └── application.properties  # configurazione esterna (NVIDIA key, llm.base-url, llm.model) - NON versionare
 ├── app/                 # Modulo JavaFX (frontend)
 ├── data/                # File dati iniziali (initial-data.json)
 └── ...                  # Altri file progetto
@@ -197,5 +201,6 @@ PrintLab/
 - **Fix coerenza**: `problema_comune` come ENUM 8 valori RF-14 (diverso da `esito` 9 valori)
 - **Fix API.md**: typo `calcolo_coerente`, unificato `GET /stampe` con filtri opzionali
 - **Testing requirements**: FASE 10 con 5 task, mock LLM obbligatorio in entrambi i moduli, esecuzione `mvn test` in `/service` e `/app`
+- **Aggiornamento configurazione**: spostato il file `application.properties` con proprietà NVIDIA/LLM in `service/config/application.properties` (escluso da git); aggiornato `AGENTS.md` con le proprietà `nvidia.api.key`, `llm.base-url`, `llm.model`
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
