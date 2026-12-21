@@ -7,7 +7,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 ## Stato Attuale
 
 - **Data di creazione**: 17 dicembre 2026
-- **Ultimo aggiornamento**: 21 dicembre 2026 (Fase 1 completata)
+- **Ultimo aggiornamento**: 21 dicembre 2026 (Fase 2 completata)
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
@@ -17,7 +17,8 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
   - `docs/PLAN.md` - Piano di sviluppo (42 task, 10 fasi, 46 sessioni)
   - `AGENTS.md` - Questo file di contesto per gli agenti
 - **Fase 1 (Setup) completata**: Task 1.1, 1.2, 1.3 chiusi
-- **Prossima fase**: Fase 2 - Data Layer (entità JPA + Repository)
+- **Fase 2 (Data Layer) completata**: Task 2.1, 2.2, 2.3, 2.4 chiusi
+- **Prossima fase**: Fase 3 - Chain of Responsibility (validazione RB-1→RB-4)
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -127,6 +128,15 @@ Il file `docs/PLAN.md` contiene il piano di sviluppo completo con **42 task** su
 - **Task 10.2** dedicato: Test LLM Reflection Pattern con **mock NvidiaLlmClient** (risposta simulata, no connessione reale)
 - **Task 10.4** (modulo `/app`): Unit test JavaFX + TestFX (UI Controllers, Facade, Observer, mock LLM) - `cd /app && mvn test`
 - **Task 10.5**: Test manuale E2E checklist criteri accettazione SPEC.md 5.1-5.11
+
+### Scelte di Implementazione (Fase 2 - Data Layer)
+
+Le entità JPA e i repository sono stati implementati in **Java puro senza Lombok**:
+- Ogni entità ha costruttore default, costruttore con tutti gli argomenti, getter/setter espliciti, `equals()`, `hashCode()` e `toString()` scritti a mano
+- **Nessuna dipendenza Lombok** nel `pom.xml` (rimossa)
+- I tipi numerici per i pesi usano `BigDecimal` (non `int` né `double`) per evitare errori di arrotondamento su calcoli decimali (percentuale utilizzo, consumo cumulato) e per mappare correttamente le colonne `DECIMAL` di MySQL
+- I repository estendono solo `JpaRepository` (rimosso `JpaSpecificationExecutor`, non necessario per le query attuali)
+- Le query di aggregazione per RB-5 usano **SQL nativo** (`@Query(nativeQuery = true)`) sui nomi delle tabelle reali (`filamenti`, `stampe_filamento`)
 
 ## Linee Guida per gli Agenti
 

@@ -3,13 +3,9 @@ package com.printlab.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
  * Entit&agrave; JPA di associazione tra {@link Stampa3D} e {@link Filamento} (molti-a-molti).
@@ -28,7 +24,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(
         name = "stampe_filamento",
-        uniqueConstraints = @UniqueConstraint( // Una bobina può essere registrata una sola volta per una data stampa (non posso quando registro una stampa duplicare la stessa bobina)
+        uniqueConstraints = @UniqueConstraint(
                 name = "uk_stampa_filatura",
                 columnNames = {"id_stampa", "id_filamento"}
         ),
@@ -38,10 +34,6 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_stampa_filatura", columnList = "id_stampa, id_filamento")
         }
 )
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class StampaFilamento {
 
     @Id
@@ -78,6 +70,74 @@ public class StampaFilamento {
     @JoinColumn(name = "id_filamento", referencedColumnName = "id", insertable = false, updatable = false)
     private Filamento filamento;
 
+    public StampaFilamento() {
+    }
+
+    public StampaFilamento(Long id, Long idStampa, Long idFilamento,
+                           BigDecimal pesoConsumato, LocalDateTime dataAssegnazione) {
+        this.id = id;
+        this.idStampa = idStampa;
+        this.idFilamento = idFilamento;
+        this.pesoConsumato = pesoConsumato;
+        this.dataAssegnazione = dataAssegnazione;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Long getIdStampa() {
+        return idStampa;
+    }
+
+    public void setIdStampa(Long idStampa) {
+        this.idStampa = idStampa;
+    }
+
+    public Long getIdFilamento() {
+        return idFilamento;
+    }
+
+    public void setIdFilamento(Long idFilamento) {
+        this.idFilamento = idFilamento;
+    }
+
+    public BigDecimal getPesoConsumato() {
+        return pesoConsumato;
+    }
+
+    public void setPesoConsumato(BigDecimal pesoConsumato) {
+        this.pesoConsumato = pesoConsumato;
+    }
+
+    public LocalDateTime getDataAssegnazione() {
+        return dataAssegnazione;
+    }
+
+    public void setDataAssegnazione(LocalDateTime dataAssegnazione) {
+        this.dataAssegnazione = dataAssegnazione;
+    }
+
+    public Stampa3D getStampa() {
+        return stampa;
+    }
+
+    public void setStampa(Stampa3D stampa) {
+        this.stampa = stampa;
+    }
+
+    public Filamento getFilamento() {
+        return filamento;
+    }
+
+    public void setFilamento(Filamento filamento) {
+        this.filamento = filamento;
+    }
+
     /**
      * Eseguito prima di ogni INSERT: imposta {@code data_assegnazione}.
      */
@@ -86,5 +146,29 @@ public class StampaFilamento {
         if (dataAssegnazione == null) {
             dataAssegnazione = java.time.LocalDateTime.now();
         }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        StampaFilamento that = (StampaFilamento) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    @Override
+    public String toString() {
+        return "StampaFilamento{"
+                + "id=" + id
+                + ", idStampa=" + idStampa
+                + ", idFilamento=" + idFilamento
+                + ", pesoConsumato=" + pesoConsumato
+                + ", dataAssegnazione=" + dataAssegnazione
+                + '}';
     }
 }

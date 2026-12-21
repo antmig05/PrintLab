@@ -7,13 +7,9 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
  * Entit&agrave; JPA che rappresenta una stampa 3D effettuata.
@@ -31,10 +27,6 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "stampe_3d")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class Stampa3D {
 
     @Id
@@ -76,6 +68,86 @@ public class Stampa3D {
     @Column(name = "consumo_totale_filamento", nullable = false, precision = 10, scale = 2)
     private BigDecimal consumoTotaleFilamento;
 
+    public Stampa3D() {
+    }
+
+    public Stampa3D(Long id, String nome, EsitoStampa esito, String descrizione,
+                    LocalDateTime dataCreazione, ProblemaComune problemaComune,
+                    String llmDiagnosisJson, BigDecimal consumoTotaleFilamento) {
+        this.id = id;
+        this.nome = nome;
+        this.esito = esito;
+        this.descrizione = descrizione;
+        this.dataCreazione = dataCreazione;
+        this.problemaComune = problemaComune;
+        this.llmDiagnosisJson = llmDiagnosisJson;
+        this.consumoTotaleFilamento = consumoTotaleFilamento;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public void setNome(String nome) {
+        this.nome = nome;
+    }
+
+    public EsitoStampa getEsito() {
+        return esito;
+    }
+
+    public void setEsito(EsitoStampa esito) {
+        this.esito = esito;
+    }
+
+    public String getDescrizione() {
+        return descrizione;
+    }
+
+    public void setDescrizione(String descrizione) {
+        this.descrizione = descrizione;
+    }
+
+    public LocalDateTime getDataCreazione() {
+        return dataCreazione;
+    }
+
+    public void setDataCreazione(LocalDateTime dataCreazione) {
+        this.dataCreazione = dataCreazione;
+    }
+
+    public ProblemaComune getProblemaComune() {
+        return problemaComune;
+    }
+
+    public void setProblemaComune(ProblemaComune problemaComune) {
+        this.problemaComune = problemaComune;
+    }
+
+    public String getLlmDiagnosisJson() {
+        return llmDiagnosisJson;
+    }
+
+    public void setLlmDiagnosisJson(String llmDiagnosisJson) {
+        this.llmDiagnosisJson = llmDiagnosisJson;
+    }
+
+    public BigDecimal getConsumoTotaleFilamento() {
+        return consumoTotaleFilamento;
+    }
+
+    public void setConsumoTotaleFilamento(BigDecimal consumoTotaleFilamento) {
+        this.consumoTotaleFilamento = consumoTotaleFilamento;
+    }
+
     /**
      * Eseguito prima di ogni INSERT: imposta {@code data_creazione}.
      */
@@ -84,5 +156,32 @@ public class Stampa3D {
         if (dataCreazione == null) {
             dataCreazione = java.time.LocalDateTime.now();
         }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Stampa3D that = (Stampa3D) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    @Override
+    public String toString() {
+        return "Stampa3D{"
+                + "id=" + id
+                + ", nome='" + nome + '\''
+                + ", esito=" + esito
+                + ", descrizione='" + descrizione + '\''
+                + ", dataCreazione=" + dataCreazione
+                + ", problemaComune=" + problemaComune
+                + ", llmDiagnosisJson='" + llmDiagnosisJson + '\''
+                + ", consumoTotaleFilamento=" + consumoTotaleFilamento
+                + '}';
     }
 }

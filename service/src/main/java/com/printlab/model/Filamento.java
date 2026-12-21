@@ -8,13 +8,9 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
  * Entit&agrave; JPA che rappresenta una bobina di filamento.
@@ -34,10 +30,6 @@ import java.time.LocalDateTime;
         uniqueConstraints = @UniqueConstraint(columnNames = "nome")
 )
 @EntityListeners(FilamentoListener.class)
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class Filamento {
 
     @Id
@@ -100,9 +92,127 @@ public class Filamento {
     @Column(name = "ultima_modifica", nullable = false)
     private LocalDateTime ultimaModifica;
 
+    public Filamento() {
+    }
+
+    public Filamento(Long id, String nome, String marca, String colore, Materiale materiale,
+                     BigDecimal pesoOriginale, BigDecimal pesoResiduo,
+                     BigDecimal pesoConsumatoTotale, BigDecimal percentualeUtilizzo,
+                     BigDecimal sogliaAllarme, LocalDateTime dataCreazione,
+                     LocalDateTime ultimaModifica) {
+        this.id = id;
+        this.nome = nome;
+        this.marca = marca;
+        this.colore = colore;
+        this.materiale = materiale;
+        this.pesoOriginale = pesoOriginale;
+        this.pesoResiduo = pesoResiduo;
+        this.pesoConsumatoTotale = pesoConsumatoTotale;
+        this.percentualeUtilizzo = percentualeUtilizzo;
+        this.sogliaAllarme = sogliaAllarme;
+        this.dataCreazione = dataCreazione;
+        this.ultimaModifica = ultimaModifica;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public void setNome(String nome) {
+        this.nome = nome;
+    }
+
+    public String getMarca() {
+        return marca;
+    }
+
+    public void setMarca(String marca) {
+        this.marca = marca;
+    }
+
+    public String getColore() {
+        return colore;
+    }
+
+    public void setColore(String colore) {
+        this.colore = colore;
+    }
+
+    public Materiale getMateriale() {
+        return materiale;
+    }
+
+    public void setMateriale(Materiale materiale) {
+        this.materiale = materiale;
+    }
+
+    public BigDecimal getPesoOriginale() {
+        return pesoOriginale;
+    }
+
+    public void setPesoOriginale(BigDecimal pesoOriginale) {
+        this.pesoOriginale = pesoOriginale;
+    }
+
+    public BigDecimal getPesoResiduo() {
+        return pesoResiduo;
+    }
+
+    public void setPesoResiduo(BigDecimal pesoResiduo) {
+        this.pesoResiduo = pesoResiduo;
+    }
+
+    public BigDecimal getPesoConsumatoTotale() {
+        return pesoConsumatoTotale;
+    }
+
+    public void setPesoConsumatoTotale(BigDecimal pesoConsumatoTotale) {
+        this.pesoConsumatoTotale = pesoConsumatoTotale;
+    }
+
+    public BigDecimal getPercentualeUtilizzo() {
+        return percentualeUtilizzo;
+    }
+
+    public void setPercentualeUtilizzo(BigDecimal percentualeUtilizzo) {
+        this.percentualeUtilizzo = percentualeUtilizzo;
+    }
+
+    public BigDecimal getSogliaAllarme() {
+        return sogliaAllarme;
+    }
+
+    public void setSogliaAllarme(BigDecimal sogliaAllarme) {
+        this.sogliaAllarme = sogliaAllarme;
+    }
+
+    public LocalDateTime getDataCreazione() {
+        return dataCreazione;
+    }
+
+    public void setDataCreazione(LocalDateTime dataCreazione) {
+        this.dataCreazione = dataCreazione;
+    }
+
+    public LocalDateTime getUltimaModifica() {
+        return ultimaModifica;
+    }
+
+    public void setUltimaModifica(LocalDateTime ultimaModifica) {
+        this.ultimaModifica = ultimaModifica;
+    }
+
     /**
      * Restituisce {@code true} se il residuo &egrave; sotto la soglia di allarme (RB-4).
-     * Campo calcolato, non persistito. Utile per gli indicatori visivi (RF-12, RF-13).
+     * Campo calcolato, non persistito.
      */
     @Transient
     public boolean isSottoSogliaAllarme() {
@@ -145,5 +255,36 @@ public class Filamento {
             return "GIALLO";
         }
         return "VERDE";
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Filamento that = (Filamento) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    @Override
+    public String toString() {
+        return "Filamento{"
+                + "id=" + id
+                + ", nome='" + nome + '\''
+                + ", marca='" + marca + '\''
+                + ", colore='" + colore + '\''
+                + ", materiale=" + materiale
+                + ", pesoOriginale=" + pesoOriginale
+                + ", pesoResiduo=" + pesoResiduo
+                + ", pesoConsumatoTotale=" + pesoConsumatoTotale
+                + ", percentualeUtilizzo=" + percentualeUtilizzo
+                + ", sogliaAllarme=" + sogliaAllarme
+                + ", dataCreazione=" + dataCreazione
+                + ", ultimaModifica=" + ultimaModifica
+                + '}';
     }
 }

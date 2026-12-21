@@ -13,7 +13,7 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 ## FASE 1: Setup Progetto e Configurazione
 
 ### Task 1.1 - Inizializzazione progetto Spring Boot + JavaFX
-- **Descrizione**: Creare struttura progetto Maven/Gradle con dipendenze Spring Boot 3.x, JavaFX, MySQL Driver, JPA/Hibernate, Jackson, Lombok, validation API
+- **Descrizione**: Creare struttura progetto Maven/Gradle con dipendenze Spring Boot 3.x, JavaFX, MySQL Driver, JPA/Hibernate, Jackson, validation API
 - **File da creare**: `pom.xml` / `build.gradle`, struttura directory `src/main/java`, `src/main/resources`
 - **RF**: RF-16 (health check endpoint base)
 - **RB**: Nessuna
