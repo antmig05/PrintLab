@@ -7,6 +7,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 ## Stato Attuale
 
 - **Data di creazione**: 17 dicembre 2026
+- **Ultimo aggiornamento**: 21 dicembre 2026 (Fase 1 completata)
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
@@ -15,6 +16,8 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
   - `docs/DESIGN.md` - Design patterns architetturali (Chain of Responsibility, Observer, Facade, Reflection)
   - `docs/PLAN.md` - Piano di sviluppo (42 task, 10 fasi, 46 sessioni)
   - `AGENTS.md` - Questo file di contesto per gli agenti
+- **Fase 1 (Setup) completata**: Task 1.1, 1.2, 1.3 chiusi
+- **Prossima fase**: Fase 2 - Data Layer (entità JPA + Repository)
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -187,7 +190,6 @@ PrintLab/
 - Implementazione interfaccia JavaFX (S1, S2, S3 come descritte in SPEC)
 - Integrazione LLM NVIDIA per endpoint `/api/diagnosis`
 - Connessione database MySQL con configurazione corretta
-- Creazione file `data/initial-data.json` con dati di esempio
 - Implementazione delle schermate descritte in SPEC sezione 4
 
 ## Modifica Recenti
@@ -202,5 +204,6 @@ PrintLab/
 - **Fix API.md**: typo `calcolo_coerente`, unificato `GET /stampe` con filtri opzionali
 - **Testing requirements**: FASE 10 con 5 task, mock LLM obbligatorio in entrambi i moduli, esecuzione `mvn test` in `/service` e `/app`
 - **Aggiornamento configurazione**: spostato il file `application.properties` con proprietà NVIDIA/LLM in `service/config/application.properties` (escluso da git); aggiornato `AGENTS.md` con le proprietà `nvidia.api.key`, `llm.base-url`, `llm.model`
+- **Task 1.3 completato**: `service/src/main/resources/data/initial-data.json` popolato con 50 record di esempio (13 filamenti PLA/PETG/ABS/TPU, 12 stampe, 25 relazioni StampaFilamento) — nessun dato fasullo, pesi coerenti tra filamenti, stampe e relazioni
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
