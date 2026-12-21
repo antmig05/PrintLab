@@ -7,7 +7,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 ## Stato Attuale
 
 - **Data di creazione**: 17 dicembre 2026
-- **Ultimo aggiornamento**: 21 dicembre 2026 (Fase 2 completata)
+- **Ultimo aggiornamento**: 21 dicembre 2026 (Fase 3 completata)
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
@@ -18,7 +18,8 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
   - `AGENTS.md` - Questo file di contesto per gli agenti
 - **Fase 1 (Setup) completata**: Task 1.1, 1.2, 1.3 chiusi
 - **Fase 2 (Data Layer) completata**: Task 2.1, 2.2, 2.3, 2.4 chiusi
-- **Prossima fase**: Fase 3 - Chain of Responsibility (validazione RB-1→RB-4)
+- **Fase 3 (Chain of Responsibility) completata**: Task 3.1, 3.2, 3.3, 3.4, 3.5, 3.6 chiusi
+- **Prossima fase**: Fase 4 - Observer (notifiche livello basso filamento) o Fase 5 - Facade + Service
 
 ## Modello Dati (MODELLO_DATI.md)
 
