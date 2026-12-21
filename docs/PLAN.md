@@ -7,7 +7,6 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 ## Legenda
 - **RF**: Requisito Funzionale (da SPEC.md)
 - **RB**: Regola di Business (da SPEC.md)
-- **Sessione**: Tempo stimato per completare il task (1 sessione = ~2-4 ore)
 
 ---
 

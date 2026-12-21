@@ -13,6 +13,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
   - `docs/MODELLO_DATI.md` - Modello dati completo (soddisfa RF1-RF16 e RB1-RB6)
   - `docs/API.md` - Documentazione completa endpoint REST (587 righe, 8 sezioni)
   - `docs/DESIGN.md` - Design patterns architetturali (Chain of Responsibility, Observer, Facade, Reflection)
+  - `docs/PLAN.md` - Piano di sviluppo (42 task, 10 fasi, 46 sessioni)
   - `AGENTS.md` - Questo file di contesto per gli agenti
 
 ## Modello Dati (MODELLO_DATI.md)
@@ -52,6 +53,7 @@ Il modello dati è stato creato in `docs/MODELLO_DATI.md` e include:
   - Se il database **ESISTE E HA DATI**: **lasciato invariato** (protegge personalizzazioni utente)
 - **Bottone manuale "Inizializza DB" (MANUALE)**: Cancella tutti i dati e ricarica dal file JSON (permette reset completo). Se il database non esiste viene creato.
 - Questa distinzione riflette le specifiche RF-15 e Scenario 3.4 del SPEC
+
 ### Documentazione API (API.md)
 
 Il file `docs/API.md` contiene la documentazione completa di tutti gli endpoint REST (587 righe, 8 sezioni):
@@ -101,6 +103,28 @@ Il file `docs/DESIGN.md` documenta 4 pattern principali adottati per risolvere p
 - **GET /consumo-materiale** (RB-5): Consumo cumulativo per materiale
 - **GET /filamenti/{id}/percentuale** (RB-6): Percentuale utilizzo bobina + `calcolo_coerente`
 
+### Piano di Sviluppo (PLAN.md)
+
+Il file `docs/PLAN.md` contiene il piano di sviluppo completo con **42 task** suddivisi in **10 fasi** per **46 sessioni** di lavoro:
+
+**Fasi principali:**
+1. **Setup** (3 task) - Progetto Spring Boot + JavaFX, MySQL, JSON dati iniziali
+2. **Data Layer** (4 task) - Entità JPA (Filamento, Stampa3D, StampaFilamento) + Repository
+3. **Chain of Responsibility** (6 task) - Validazione RB-1→RB-6 con handler sequenziali
+4. **Observer** (3 task) - Notifiche livello basso filamento (3 controller UI)
+5. **Facade + Service** (3 task) - PrintLabFacade, FilamentoService, StampaService
+6. **Reflection LLM** (5 task) - Ciclo Generatore→Validatore→Revisione per diagnosi
+7. **REST Controllers** (7 task) - 7 endpoint API completi
+8. **Inizializzazione Auto** (1 task) - DatabaseInitializer all'avvio
+9. **JavaFX UI** (5 task) - S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine, Navigazione
+10. **Testing** (5 task) - **Test SENZA connessione LLM NVIDIA** (mock obbligatorio)
+
+**Requisiti Testing (FASE 10):**
+- **Task 10.1-10.3** (modulo `/service`): Unit test Spring Boot (Service, Validation, RB1-RB6, API integration) - `cd /service && mvn test`
+- **Task 10.2** dedicato: Test LLM Reflection Pattern con **mock NvidiaLlmClient** (risposta simulata, no connessione reale)
+- **Task 10.4** (modulo `/app`): Unit test JavaFX + TestFX (UI Controllers, Facade, Observer, mock LLM) - `cd /app && mvn test`
+- **Task 10.5**: Test manuale E2E checklist criteri accettazione SPEC.md 5.1-5.11
+
 ## Linee Guida per gli Agenti
 
 ### Quando si lavora su questo progetto:
@@ -108,7 +132,7 @@ Il file `docs/DESIGN.md` documenta 4 pattern principali adottati per risolvere p
 1. **Rispettare il modello dati**: Tutte le modifiche al database schema o alle entità Java devono allinearsi con `docs/MODELLO_DATI.md`
 
 2. **Mantenere le due modalità di inizializzazione**: Qualsiasi modifica al codice di inizializzazione deve preservare la distinzione tra:
-   - Inizializzazione all'avvio (solo se DB vuoto)
+   - Inizializzazione all'avvio (solo se DB vuoto o non esiste)
    - Bottone manuale (sempre cancella e ricarica)
 
 3. **Validazione business rules**: Tutte le regole RB1-RB6 devono essere implementate nel backend Spring Boot:
@@ -127,6 +151,8 @@ Il file `docs/DESIGN.md` documenta 4 pattern principali adottati per risolvere p
    - Tracciamento peso consumato per ciascuna combinazione
    - Calcolo statistiche per materiale (RB-5)
 
+6. **Testing senza LLM reale**: Tutti i test automatizzati (unit + integration) in **entrambi i moduli** (`/service` e `/app`) devono usare **mock per NvidiaLlmClient** - nessuna connessione al modello NVIDIA reale durante i test.
+
 ### Struttura File Importante:
 
 ```
@@ -135,9 +161,11 @@ PrintLab/
 │   ├── SPEC.md          # Specifiche complete (non modificare)
 │   ├── MODELLO_DATI.md  # Modello dati (soddisfa RF1-RF16, RB1-RB6)
 │   ├── API.md           # Documentazione completa endpoint REST
-│   └── DESIGN.md        # Design patterns architetturali
+│   ├── DESIGN.md        # Design patterns architetturali
+│   └── PLAN.md          # Piano di sviluppo (42 task, 46 sessioni)
 ├── AGENTS.md            # Questo contesto per agenti
-├── src/                 # Codice sorgente Java/JavaFX
+├── service/             # Modulo Spring Boot (backend)
+├── app/                 # Modulo JavaFX (frontend)
 ├── data/                # File dati iniziali (initial-data.json)
 └── ...                  # Altri file progetto
 ```
@@ -148,6 +176,7 @@ PrintLab/
 - **Non rimuovere l'entità StampaFilamento**: È essenziale per la relazione molti-a-molti tra stampe e filamenti con peso specifico
 - **Non dimenticare le convalenze RB-2**: Impedire il salvataggio stampa se peso consumato > residuo bobina
 - **Non ignorare l'enum problema_comune**: Deve contenere esattamente gli **8 valori** specificati RF-14 (Warping, Stringing, Ritiro, Ostruzione, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle) — **diverso da esito** (9 valori)
+- **Non connettere LLM reale nei test**: Usare sempre mock per `NvidiaLlmClient` in `/service` e `PrintLabFacade`/`LlmDiagnosisService` in `/app`
 
 ### Bisogni Futuri (da monitorare):
 
@@ -162,10 +191,11 @@ PrintLab/
 - **MODELLO_DATI.md** creato con modello dati completo che soddisfa tutti i requisiti RF1-RF16 e RB1-RB6
 - **API.md** creato con documentazione completa 8 sezioni: health, inizializza, diagnosis, filamenti CRUD, stampe CRUD, RB-5 consumo-materiale, RB-6 percentuale, codici errore, esempi curl
 - **DESIGN.md** creato con 4 design patterns: Chain of Responsibility (validazione RB), Observer (allerta basso livello + refresh GUI), Facade (interfaccia unica 3 UI), Reflection (validazione LLM con ciclo revisione)
-- Aggiunta distinzione chiara tra inizializzazione automatica all'avvio vs bottone manuale "Inizializza DB"
+- **PLAN.md** creato con piano di sviluppo completo: 42 task, 10 fasi, 46 sessioni
+- Aggiunta distinzione chiara tra inizializzazione automatica all'avvio (DB non esiste/vuoto → popola, DB con dati → non fa nulla) vs bottone manuale "Inizializza DB" (sempre reset completo)
 - Modellazione relazione molti-a-molti tramite entità di associazione StampaFilamento
 - **Fix coerenza**: `problema_comune` come ENUM 8 valori RF-14 (diverso da `esito` 9 valori)
 - **Fix API.md**: typo `calcolo_coerente`, unificato `GET /stampe` con filtri opzionali
-- **Aggiornato AGENTS.md** con enum distinti, endpoint RB-5/RB-6, codici errore completi, documentazione API.md e DESIGN.md
+- **Testing requirements**: FASE 10 con 5 task, mock LLM obbligatorio in entrambi i moduli, esecuzione `mvn test` in `/service` e `/app`
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
