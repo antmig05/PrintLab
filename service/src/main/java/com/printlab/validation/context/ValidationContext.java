@@ -41,6 +41,9 @@ public class ValidationContext {
     /** Codice HTTP associato all'errore (422 per RB-2, 409 per RB-3, ecc.). */
     private Integer codiceHttpErrore;
 
+    /** Id dei filamenti il cui residuo &egrave; sceso sotto la soglia di allarme (RB-4). */
+    private final List<Long> filamentiSottoSoglia = new ArrayList<>();
+
     public ValidationContext() {
     }
 
@@ -110,6 +113,32 @@ public class ValidationContext {
      */
     public Filamento getFilamento(Long idFilamento) {
         return filamenti.get(idFilamento);
+    }
+
+    // ----------------------------------------------------------------------
+    // Allarme soglia RB-4
+    // ----------------------------------------------------------------------
+
+    /**
+     * Registra un filamento il cui residuo &egrave; sceso sotto la soglia di allarme.
+     * Utilizzato da {@link Rb4Handler} per tracciare le bobine da notificare
+     * tramite {@code ObservationManager} (Fase 4 - pattern Observer).
+     *
+     * @param idFilamento id della bobina sotto soglia
+     */
+    public void aggiungiFilamentoSottoSoglia(Long idFilamento) {
+        Objects.requireNonNull(idFilamento, "idFilamento non pu&ograve; essere null");
+        filamentiSottoSoglia.add(idFilamento);
+    }
+
+    /**
+     * Restituisce gli id dei filamenti il cui residuo &egrave; sceso sotto la soglia
+     * di allarme (RB-4).
+     *
+     * @return lista degli id sotto soglia (mai {@code null})
+     */
+    public List<Long> getFilamentiSottoSoglia() {
+        return List.copyOf(filamentiSottoSoglia);
     }
 
     // ----------------------------------------------------------------------
