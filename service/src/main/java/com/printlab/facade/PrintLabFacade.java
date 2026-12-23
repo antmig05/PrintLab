@@ -10,6 +10,7 @@ import com.printlab.repository.FilamentoRepository;
 import com.printlab.repository.StampaFilamentoRepository;
 import com.printlab.repository.StampaRepository;
 import com.printlab.repository.dto.ConsumoMaterialeDto;
+import com.printlab.service.FilamentoService;
 import com.printlab.service.StampaService;
 import com.printlab.validation.context.ValidationContext;
 import com.printlab.validation.exception.ValidationException;
@@ -24,7 +25,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Facade unificato per le 3 UI JavaFX (S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine).
@@ -57,6 +57,7 @@ public class PrintLabFacade {
     private static final String INITIAL_DATA_PATH = "/data/initial-data.json";
 
     private final StampaService stampaService;
+    private final FilamentoService filamentoService;
     private final FilamentoRepository filamentoRepository;
     private final StampaRepository stampaRepository;
     private final StampaFilamentoRepository stampaFilamentoRepository;
@@ -66,11 +67,13 @@ public class PrintLabFacade {
     private String nvidiaApiKey;
 
     public PrintLabFacade(StampaService stampaService,
+                          FilamentoService filamentoService,
                           FilamentoRepository filamentoRepository,
                           StampaRepository stampaRepository,
                           StampaFilamentoRepository stampaFilamentoRepository,
                           ObjectMapper objectMapper) {
         this.stampaService = stampaService;
+        this.filamentoService = filamentoService;
         this.filamentoRepository = filamentoRepository;
         this.stampaRepository = stampaRepository;
         this.stampaFilamentoRepository = stampaFilamentoRepository;
@@ -114,26 +117,10 @@ public class PrintLabFacade {
                     "Impossibile leggere il file di dati iniziali " + INITIAL_DATA_PATH + ": " + e.getMessage(), e);
         }
 
-        // 1. Inserisci filamenti
+        // 1. Inserisci filamenti tramite FilamentoService (applica validazioni e soglia default)
         List<Map<String, Object>> filamentiJson = (List<Map<String, Object>>) dati.get("filamenti");
         if (filamentiJson != null) {
-            for (Map<String, Object> f : filamentiJson) {
-                Filamento filamento = new Filamento(
-                        asLong(f.get("id")),
-                        asString(f.get("nome")),
-                        asString(f.get("marca")),
-                        asString(f.get("colore")),
-                        Materiale.valueOf(asString(f.get("materiale"))),
-                        asBigDecimal(f.get("peso_originale")),
-                        asBigDecimal(f.get("peso_residuo")),
-                        asBigDecimal(f.get("peso_consumato_totale")),
-                        asBigDecimal(f.get("percentuale_utilizzo")),
-                        asBigDecimal(f.get("soglia_allarme")),
-                        asLocalDateTime(f.get("data_creazione")),
-                        asLocalDateTime(f.get("ultima_modifica"))
-                );
-                filamentoRepository.save(filamento);
-            }
+            filamentoService.inizializzaDaJson(filamentiJson);
         }
 
         // 2. Inserisci stampe
@@ -191,7 +178,7 @@ public class PrintLabFacade {
      */
     @Transactional(readOnly = true)
     public List<Filamento> caricaFilamenti() {
-        return filamentoRepository.findAll();
+        return filamentoService.trovaTutti();
     }
 
     /**
@@ -206,18 +193,7 @@ public class PrintLabFacade {
      */
     @Transactional
     public boolean eliminaBobina(Long id) {
-        Objects.requireNonNull(id, "id non puo' essere null");
-
-        Filamento filamento = filamentoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Filamento id " + id + " non trovato"));
-
-        long associazioni = stampaFilamentoRepository.countByIdFilamento(id);
-        if (associazioni > 0) {
-            return false; // bloccato: referenze esistenti
-        }
-
-        filamentoRepository.delete(filamento);
-        return true;
+        return filamentoService.elimina(id);
     }
 
     // ------------------------------------------------------------------

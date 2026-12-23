@@ -20,7 +20,8 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 - **Fase 2 (Data Layer) completata**: Task 2.1, 2.2, 2.3, 2.4 chiusi
 - **Fase 3 (Chain of Responsibility) completata**: Task 3.1, 3.2, 3.3, 3.4, 3.5, 3.6 chiusi
 - **Fase 4 (Observer) completata**: Task 4.1, 4.2, 4.3 chiusi
-- **Prossima fase**: Fase 5 - Facade + Service
+- **Fase 5 (Facade + Service) in corso**: Task 5.1 (`PrintLabFacade`) completato, Task 5.2 (`FilamentoService`) completato
+- **Prossima fase**: Fase 6 - Reflection LLM (o completamento Fase 5 con `StampaService` se necessario)
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -100,6 +101,24 @@ Il file `docs/DESIGN.md` documenta 4 pattern principali adottati per risolvere p
 
 3. **Facade** - Interfaccia unica per 3 UI JavaFX (S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine)
    - `PrintLabFacade` nasconde complessità backend: inizializzazione, caricamento dati, salvataggio con validazione, filtraggio, health check, consumo materiale, percentuale filamento
+   - Delega le operazioni filamento a `FilamentoService` (carica filamenti, elimina bobina, inizializzazione da JSON)
+   - Delega le operazioni stampa a `StampaService` (salvataggio con catena validazione, filtri RF-10)
+
+### `FilamentoService` (Task 5.2 - Fase 5)
+
+Package `com.printlab.service`, annotato `@Service` + `@Transactional`. Espone:
+
+- `trovaTutti()` - lista tutte le bobine (`readOnly = true`)
+- `trovaPerId(Long id)` - recupera una bobina per id (`readOnly = true`)
+- `salva(Filamento)` - crea o aggiorna bobina con validazione nome univoco (RF-1, RF-8), soglia allarme default 100g (RB-4)
+- `aggiorna(Long id, Filamento)` - aggiorna campi di una bobina esistente
+- `elimina(Long id)` - elimina se non usata in stampe degli ultimi 30 giorni, altrimenti restituisce `false`
+- `inizializzaDaJson(List<Map>)` - carica filamenti da `initial-data.json`
+- `calcolaPercentualeUtilizzo(Filamento)` - ricalcola percentuale (RB-6)
+- `isSottoSogliaAllarme(Filamento)` - verifica RB-4
+
+Query aggiunte a `StampaFilamentoRepository`:
+- `countAssociazioniRecenti(Long idFilamento, LocalDateTime dataLimite)` - conta associazioni con stampe recenti (per blocco eliminazione 30 giorni)
 
 4. **Reflection (Agentic)** - Validazione e revisione diagnosi LLM su `POST /api/diagnosis`
    - Ciclo Generatore (LLM NVIDIA) → Validatore/Critico (schema JSON + coerenza materiale) → Revisione mirata → Salvataggio o fallback amichevole
@@ -210,6 +229,10 @@ PrintLab/
 │       │   ├── FilamentoEvent.java            # Task 4.1 - evento con TipoModifica
 │       │   └── ObservationManager.java        # Task 4.1 - singleton thread-safe
 │       └── validation/handler/Rb4Handler.java # Modificato: notifica ObservationManager
+│   ├── facade/
+│   │   └── PrintLabFacade.java            # Task 5.1 - Facade unificato per UI
+│   └── service/
+│       └── FilamentoService.java          # Task 5.2 - CRUD filamenti + business rules
 ├── app/                 # Modulo JavaFX (frontend)
 │   └── src/main/java/com/printlab/ui/controller/
 │       ├── StatoIndicatore.java               # Task 4.3 - enum ROSSO/GIALLO/VERDE
@@ -256,5 +279,7 @@ PrintLab/
 - **Task 4.3 completato**: 3 controller UI in `com.printlab.ui.controller` (`CtrlS1_Panoramica`, `CtrlS2_Stampe`, `CtrlS3_DettaglioBobine`) + `StatoIndicatore` enum; S1/S2 osservatori globali, S3 osservatore per-filamento; rimosso `stimaDaEvento` (fallback non necessario)
 - **`Rb4Handler` modificato**: integra effettivamente `ObservationManager`, pubblica `FilamentoEvent(TipoModifica.PESO_RESIDUO)` quando un filamento scende sotto soglia (non più solo commento todo)
 - **Configurazione build**: `service/pom.xml` con `spring-boot-maven-plugin` classifier `exec` per jar regolare + fat jar; `app/pom.xml` con dipendenza `com.printlab:service`; rimosso `module-info.java` da `app`
+- **Task 5.1 completato**: `PrintLabFacade` in `com.printlab.facade` — interfaccia unificata per UI con metodi `inizializzaDatabase()`, `caricaFilamenti()`, `salvaStampa()`, `eliminaBobina()`, `cercaStampe()`, `getStatoSalute()`, `ottieniConsumoMateriale()`, `ottieniPercentualeFilamento()`
+- **Task 5.2 completato**: `FilamentoService` in `com.printlab.service` — CRUD filamenti con validazione nome univoco (RF-1, RF-8), soglia allarme default 100g (RB-4), eliminazione bloccata per stampe negli ultimi 30 giorni, calcolo percentuale utilizzo (RB-6); aggiunta query `countAssociazioniRecenti` a `StampaFilamentoRepository`
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.

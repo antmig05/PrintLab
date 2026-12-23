@@ -14,6 +14,7 @@
 /home/antonio/Projects/PrintLab/service/src/main/java/com/printlab/repository/StampaFilamentoRepository.java
 /home/antonio/Projects/PrintLab/service/src/main/java/com/printlab/repository/StampaRepository.java
 /home/antonio/Projects/PrintLab/service/src/main/java/com/printlab/repository/dto/ConsumoMaterialeDto.java
+/home/antonio/Projects/PrintLab/service/src/main/java/com/printlab/service/FilamentoService.java
 /home/antonio/Projects/PrintLab/service/src/main/java/com/printlab/service/ServiceApplication.java
 /home/antonio/Projects/PrintLab/service/src/main/java/com/printlab/service/StampaService.java
 /home/antonio/Projects/PrintLab/service/src/main/java/com/printlab/validation/chain/PrintValidationChain.java

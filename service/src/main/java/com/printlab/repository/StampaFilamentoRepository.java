@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -58,6 +59,23 @@ public interface StampaFilamentoRepository extends JpaRepository<StampaFilamento
      */
     @Query("SELECT COUNT(sf) FROM StampaFilamento sf WHERE sf.idFilamento = :idFilamento")
     long countByIdFilamento(@Param("idFilamento") Long idFilamento);
+
+    /**
+     * Conta le associazioni di un filamento con stampe create negli ultimi N giorni.
+     * Usato per bloccare l'eliminazione di una bobina se è stata utilizzata in stampe recenti.
+     *
+     * @param idFilamento id della bobina
+     * @param dataLimite  data oltre cui le stampe sono considerate "recenti"
+     * @return numero di associazioni recenti
+     */
+    @Query(value = """
+        SELECT COUNT(sf) FROM stampe_filamento sf
+        JOIN stampe_3d s ON s.id = sf.id_stampa
+        WHERE sf.id_filamento = :idFilamento
+        AND s.data_creazione >= :dataLimite
+    """, nativeQuery = true)
+    long countAssociazioniRecenti(@Param("idFilamento") Long idFilamento,
+                                  @Param("dataLimite") LocalDateTime dataLimite);
 
     Optional<StampaFilamento> findByIdStampaAndIdFilamento(Long idStampa, Long idFilamento);
 }
