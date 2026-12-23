@@ -4,7 +4,6 @@ import com.printlab.model.Filamento;
 import com.printlab.observer.FilamentoEvent;
 import com.printlab.observer.FilamentoObserver;
 import com.printlab.observer.ObservationManager;
-import java.math.BigDecimal;
 import java.util.Objects;
 
 /**
@@ -65,11 +64,7 @@ public class CtrlS3_DettaglioBobine implements FilamentoObserver {
             return;
         }
 
-        if (filamento != null) {
-            this.stato = calcolaStato(filamento);
-        } else {
-            this.stato = stimaDaEvento(evento);
-        }
+        this.stato = filamento != null ? calcolaStato(filamento) : StatoIndicatore.VERDE;
 
         System.out.printf(
             "[S3 Dettaglio id=%s] campo=%s vecchio=%s nuovo=%s -> %s%n",
@@ -100,18 +95,5 @@ public class CtrlS3_DettaglioBobine implements FilamentoObserver {
         return StatoIndicatore.VERDE;
     }
 
-    private static StatoIndicatore stimaDaEvento(FilamentoEvent evento) {
-        Object nuovo = evento.getValoreNuovo();
-        if (nuovo == null) {
-            return StatoIndicatore.VERDE;
-        }
-        try {
-            BigDecimal valore = new BigDecimal(nuovo.toString());
-            if (valore.compareTo(BigDecimal.ZERO) <= 0) {
-                return StatoIndicatore.ROSSO;
-            }
-        } catch (NumberFormatException ignored) {
-        }
-        return StatoIndicatore.GIALLO;
-    }
+
 }

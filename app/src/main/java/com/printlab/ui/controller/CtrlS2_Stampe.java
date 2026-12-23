@@ -4,7 +4,6 @@ import com.printlab.model.Filamento;
 import com.printlab.observer.FilamentoEvent;
 import com.printlab.observer.FilamentoObserver;
 import com.printlab.observer.ObservationManager;
-import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -45,12 +44,7 @@ public class CtrlS2_Stampe implements FilamentoObserver {
     @Override
     public void aggiorna(FilamentoEvent evento) {
         Filamento filamento = filamenti.get(evento.getIdFilamento());
-        StatoIndicatore stato;
-        if (filamento != null) {
-            stato = calcolaStato(filamento);
-        } else {
-            stato = stimaDaEvento(evento);
-        }
+        StatoIndicatore stato = filamento != null ? calcolaStato(filamento) : StatoIndicatore.VERDE;
         indicatori.put(evento.getIdFilamento(), stato);
 
         System.out.printf(
@@ -79,18 +73,5 @@ public class CtrlS2_Stampe implements FilamentoObserver {
         return StatoIndicatore.VERDE;
     }
 
-    private static StatoIndicatore stimaDaEvento(FilamentoEvent evento) {
-        Object nuovo = evento.getValoreNuovo();
-        if (nuovo == null) {
-            return StatoIndicatore.VERDE;
-        }
-        try {
-            BigDecimal valore = new BigDecimal(nuovo.toString());
-            if (valore.compareTo(BigDecimal.ZERO) <= 0) {
-                return StatoIndicatore.ROSSO;
-            }
-        } catch (NumberFormatException ignored) {
-        }
-        return StatoIndicatore.GIALLO;
-    }
+
 }
