@@ -26,8 +26,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Facade unificato per le 3 UI JavaFX (S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine).

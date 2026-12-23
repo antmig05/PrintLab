@@ -21,7 +21,8 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 - **Fase 3 (Chain of Responsibility) completata**: Task 3.1, 3.2, 3.3, 3.4, 3.5, 3.6 chiusi
 - **Fase 4 (Observer) completata**: Task 4.1, 4.2, 4.3 chiusi
 - **Fase 5 (Facade + Service) completata**: Task 5.1 (`PrintLabFacade`), Task 5.2 (`FilamentoService`), Task 5.3 (`StampaService`) chiusi
-- **Prossima fase**: Fase 6 - Reflection LLM
+- **Fase 6 (Reflection LLM) in corso**: Task 6.1 (`DiagnosisRequest`, `DiagnosisResponse`, `NvidiaLlmClient`, `LlmClientException`) chiusi; Task 6.2 (`DiagnosisGenerator`) chiuso; Task 6.3, 6.4, 6.5 da implementare
+- **Prossima fase**: Fase 6 - completare Reflection LLM (task 6.3-6.5)
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -167,6 +168,14 @@ Le entità JPA e i repository sono stati implementati in **Java puro senza Lombo
 - I repository estendono solo `JpaRepository` (rimosso `JpaSpecificationExecutor`, non necessario per le query attuali)
 - Le query di aggregazione per RB-5 usano **SQL nativo** (`@Query(nativeQuery = true)`) sui nomi delle tabelle reali (`filamenti`, `stampe_filamento`)
 
+### Scelte di Implementazione (Fase 6 - Reflection LLM)
+
+- **Gson invece di Jackson**: Per la conversione JSON si usa **Google Gson** (`com.google.code.gson:gson:2.10.1`), non Jackson. I file che usano `ObjectMapper`/`JsonNode` sono stati migrati su `Gson`/`JsonParser`/`JsonObject`:
+  - `PrintLabFacade.java` (lettura `initial-data.json`)
+  - `NvidiaLlmClient.java` (serializzazione richiesta e parsing risposta API NVIDIA)
+  - Nessuna dipendenza Lombok
+- I tipi numerici per i pesi usano `BigDecimal`
+
 ## Linee Guida per gli Agenti
 
 ### Quando si lavora su questo progetto:
@@ -220,6 +229,14 @@ PrintLab/
 │   ├── config/
 │   │   └── application.properties  # configurazione esterna (NVIDIA key, llm.base-url, llm.model) - NON versionare
 │   └── src/main/java/com/printlab/
+│       ├── llm/
+│       │   ├── dto/
+│       │   │   ├── DiagnosisRequest.java   # Task 6.1 - DTO input diagnosi
+│       │   │   └── DiagnosisResponse.java  # Task 6.1 - DTO output diagnosi strutturato
+│       │   ├── client/
+│       │   │   ├── LlmClientException.java # Task 6.1 - eccezione dominio errori NVIDIA
+│       │   │   └── NvidiaLlmClient.java    # Task 6.1 - client HTTP Gson + RestTemplate verso API NVIDIA
+│       │   └── DiagnosisGenerator.java     # Task 6.2 - costruisce prompt e chiama NvidiaLlmClient
 │       ├── model/
 │       │   ├── observable/
 │       │   │   └── FilamentoObservable.java   # Task 4.2 - Subject Observer
@@ -230,7 +247,7 @@ PrintLab/
 │       │   └── ObservationManager.java        # Task 4.1 - singleton thread-safe
 │       └── validation/handler/Rb4Handler.java # Modificato: notifica ObservationManager
 │   ├── facade/
-│   │   └── PrintLabFacade.java            # Task 5.1 - Facade unificato per UI
+│   │   └── PrintLabFacade.java            # Task 5.1 - Facade unificato per UI (migrato a Gson)
 │   └── service/
 │       ├── FilamentoService.java          # Task 5.2 - CRUD filamenti + business rules
 │       └── StampaService.java             # Task 5.3 - CRUD stampe, filtri RF-10, consumo totale
