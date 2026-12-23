@@ -1,6 +1,8 @@
 package com.printlab.validation.handler;
 
 import com.printlab.model.Filamento;
+import com.printlab.observer.FilamentoEvent;
+import com.printlab.observer.ObservationManager;
 import com.printlab.validation.context.ValidationContext;
 import org.springframework.stereotype.Component;
 
@@ -39,17 +41,19 @@ public class Rb4Handler implements ValidationHandler {
             // Se il residuo aggiornato (da RB-1) è sotto la soglia, registra l'allarme.
             if (filamento.isSottoSogliaAllarme()) {
                 context.aggiungiFilamentoSottoSoglia(idFilamento);
+
+                // Notifica Observer (RB-4): avvisa S1, S2, S3 del cambio di peso_residuo
+                // così gli indicatori visivi possono aggiornarsi (rosso/giallo/verde).
+                FilamentoEvent evento = new FilamentoEvent(
+                        idFilamento,
+                        filamento.getNome(),
+                        FilamentoEvent.TipoModifica.PESO_RESIDUO,
+                        "peso_residuo",
+                        null, // vecchio valore non tracciato nel contesto di validazione
+                        filamento.getPesoResiduo()
+                );
+                ObservationManager.getInstance().notifyObservers(evento);
             }
         }
-
-        // ------------------------------------------------------------------
-        // Integrazione con ObservationManager (Fase 4 - pattern Observer).
-        // Quando ObservationManager sar&agrave; implementato (task 4.1), qui
-        // verr&agrave; invocata la notifica agli osservatori (S1, S2, S3)
-        // passando context.getFilamentiSottoSoglia(), cos&igrave; che i
-        // controller UI possano aggiornare gli indicatori rosso/giallo/verde.
-        // Finché ObservationManager non esiste, l'handler si limita a tracciare
-        // i filamenti sotto soglia nel contesto senza bloccare la catena.
-        // ------------------------------------------------------------------
     }
 }

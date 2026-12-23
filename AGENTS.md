@@ -7,7 +7,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 ## Stato Attuale
 
 - **Data di creazione**: 17 dicembre 2026
-- **Ultimo aggiornamento**: 21 dicembre 2026 (Fase 3 completata)
+- **Ultimo aggiornamento**: 23 dicembre 2026 (Fase 4 completata)
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
@@ -19,7 +19,8 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 - **Fase 1 (Setup) completata**: Task 1.1, 1.2, 1.3 chiusi
 - **Fase 2 (Data Layer) completata**: Task 2.1, 2.2, 2.3, 2.4 chiusi
 - **Fase 3 (Chain of Responsibility) completata**: Task 3.1, 3.2, 3.3, 3.4, 3.5, 3.6 chiusi
-- **Prossima fase**: Fase 4 - Observer (notifiche livello basso filamento) o Fase 5 - Facade + Service
+- **Fase 4 (Observer) completata**: Task 4.1, 4.2, 4.3 chiusi
+- **Prossima fase**: Fase 5 - Facade + Service
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -87,10 +88,15 @@ Il file `docs/DESIGN.md` documenta 4 pattern principali adottati per risolvere p
 1. **Chain of Responsibility** - Validazione regole business RB-1→RB-6 prima salvataggio stampa
    - Handler sequenziali: RB-2 (peso ≤ residuo) → RB-3 (somma ≤ totale) → RB-1 (aggiorna residuo) → RB-4 (allarme soglia)
    - Restituisce errori specifici: 422 (RB-2), 409 (RB-3)
+   - `Rb4Handler` integra ora `ObservationManager`: quando un filamento scende sotto soglia, pubblica un `FilamentoEvent(TipoModifica.PESO_RESIDUO)` per notificare i controller UI
 
 2. **Observer** - Allerta livello basso filamento con refresh GUI automatico
-   - `FilamentoObservable` rileva cambiamenti `peso_residuo` → `ObservationManager` notifica 3 controller UI (S1, S2, S3)
+   - `FilamentoObservable` (Subject, package `com.printlab.model.observable`) avvolge l'entità `Filamento` e notifica cambiamenti su `peso_residuo` e `soglia_allarme` tramite `ObservationManager`
+   - `ObservationManager` (singleton, thread-safe) registra osservatori globali e per-filamento, notifica tutti gli interessati
+   - `FilamentoObserver` (interfaccia funzionale) implementato da 3 controller UI (S1, S2, S3)
+   - `FilamentoEvent` trasporta id filamento, campo modificato, vecchio/nuovo valore, tipo modifica (`PESO_RESIDUO` o `SOGLIA_ALLARME`), timestamp
    - Indicatori visivi: rosso (< soglia), giallo (< 30% originale), verde (ok)
+   - S1 e S2 sono osservatori **globali** (ricevono tutte le notifiche); S3 è osservatore **per-filamento** (riceve solo notifiche del proprio idFilamento)
 
 3. **Facade** - Interfaccia unica per 3 UI JavaFX (S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine)
    - `PrintLabFacade` nasconde complessità backend: inizializzazione, caricamento dati, salvataggio con validazione, filtraggio, health check, consumo materiale, percentuale filamento
@@ -117,6 +123,9 @@ Il file `docs/PLAN.md` contiene il piano di sviluppo completo con **42 task** su
 2. **Data Layer** (4 task) - Entità JPA (Filamento, Stampa3D, StampaFilamento) + Repository
 3. **Chain of Responsibility** (6 task) - Validazione RB-1→RB-6 con handler sequenziali
 4. **Observer** (3 task) - Notifiche livello basso filamento (3 controller UI)
+   - Task 4.1: Infrastructure Observer (`FilamentoObserver`, `FilamentoEvent`, `ObservationManager`)
+   - Task 4.2: `FilamentoObservable` (Subject wrapper attorno a `Filamento`)
+   - Task 4.3: Controller UI S1, S2, S3 che implementano `FilamentoObserver`
 5. **Facade + Service** (3 task) - PrintLabFacade, FilamentoService, StampaService
 6. **Reflection LLM** (5 task) - Ciclo Generatore→Validatore→Revisione per diagnosi
 7. **REST Controllers** (7 task) - 7 endpoint API completi
@@ -169,6 +178,14 @@ Le entità JPA e i repository sono stati implementati in **Java puro senza Lombo
 
 7. **Proprietà LLM (configurazione esterna)**: Le proprietà `nvidia.api.key`, `llm.base-url` e `llm.model` vanno inserite nel file `service/config/application.properties` (gestito dall'utente, escluso da git tramite `service/config/.gitignore`). Il file principale `service/src/main/resources/application.properties` le dichiara come placeholder vuoti e importa opzionalmente il file esterno tramite `spring.config.import=optional:file:config/application.properties[]`.
 
+8. **Observer Pattern**:
+   - `FilamentoObservable` è un **wrapper** (non estende `Filamento` JPA), espone `getFilamento()` per la persistenza
+   - `setPesoResiduo()` e `setSogliaAllarme()` notificano solo se il valore è effettivamente cambiato
+   - S1 e S2 si registrano come osservatori **globali**; S3 si registra come osservatore **per-filamento**
+   - Se S1/S2 è già globale, **non** deve registrarsi anche per ogni singolo filamento (eviterebbe doppie notifiche)
+   - `Rb4Handler` pubblica `FilamentoEvent(TipoModifica.PESO_RESIDUO)` quando un filamento scende sotto soglia
+   - `FilamentoObservable.setSogliaAllarme()` pubblica `FilamentoEvent(TipoModifica.SOGLIA_ALLARME)` quando l'utente modifica la soglia
+
 ### Struttura File Importante:
 
 ```
@@ -181,9 +198,24 @@ PrintLab/
 │   └── PLAN.md          # Piano di sviluppo (42 task, 46 sessioni)
 ├── AGENTS.md            # Questo contesto per agenti
 ├── service/             # Modulo Spring Boot (backend)
-│   └── config/
-│       └── application.properties  # configurazione esterna (NVIDIA key, llm.base-url, llm.model) - NON versionare
+│   ├── config/
+│   │   └── application.properties  # configurazione esterna (NVIDIA key, llm.base-url, llm.model) - NON versionare
+│   └── src/main/java/com/printlab/
+│       ├── model/
+│       │   ├── observable/
+│       │   │   └── FilamentoObservable.java   # Task 4.2 - Subject Observer
+│       │   └── Filamento.java
+│       ├── observer/
+│       │   ├── FilamentoObserver.java         # Task 4.1 - interfaccia funzionale
+│       │   ├── FilamentoEvent.java            # Task 4.1 - evento con TipoModifica
+│       │   └── ObservationManager.java        # Task 4.1 - singleton thread-safe
+│       └── validation/handler/Rb4Handler.java # Modificato: notifica ObservationManager
 ├── app/                 # Modulo JavaFX (frontend)
+│   └── src/main/java/com/printlab/ui/controller/
+│       ├── StatoIndicatore.java               # Task 4.3 - enum ROSSO/GIALLO/VERDE
+│       ├── CtrlS1_Panoramica.java             # Task 4.3 - osservatore globale
+│       ├── CtrlS2_Stampe.java                 # Task 4.3 - osservatore globale
+│       └── CtrlS3_DettaglioBobine.java        # Task 4.3 - osservatore per-filamento
 ├── data/                # File dati iniziali (initial-data.json)
 └── ...                  # Altri file progetto
 ```
@@ -195,13 +227,16 @@ PrintLab/
 - **Non dimenticare le convalenze RB-2**: Impedire il salvataggio stampa se peso consumato > residuo bobina
 - **Non ignorare l'enum problema_comune**: Deve contenere esattamente gli **8 valori** specificati RF-14 (Warping, Stringing, Ritiro, Ostruzione, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle) — **diverso da esito** (9 valori)
 - **Non connettere LLM reale nei test**: Usare sempre mock per `NvidiaLlmClient` in `/service` e `PrintLabFacade`/`LlmDiagnosisService` in `/app`
+- **Non registrare S1/S2 sia come globale sia per-filamento**: Verrebbero notificati due volte per lo stesso evento
+- **`service` produce un fat jar Spring Boot**: nel `pom.xml` del service è configurato `<classifier>exec</classifier>` per generare anche un jar regolare usabile come dipendenza dal modulo `app`
 
 ### Bisogni Futuri (da monitorare):
 
-- Implementazione interfaccia JavaFX (S1, S2, S3 come descritte in SPEC)
+- Implementazione interfaccia JavaFX (S1, S2, S3 come descritte in SPEC) - FXML e wiring completo
 - Integrazione LLM NVIDIA per endpoint `/api/diagnosis`
 - Connessione database MySQL con configurazione corretta
 - Implementazione delle schermate descritte in SPEC sezione 4
+- Fase 5: `PrintLabFacade`, `FilamentoService`, `StampaService` per orchestrare backend e popolare le mappe filamenti nei controller UI
 
 ## Modifica Recenti
 
@@ -216,5 +251,10 @@ PrintLab/
 - **Testing requirements**: FASE 10 con 5 task, mock LLM obbligatorio in entrambi i moduli, esecuzione `mvn test` in `/service` e `/app`
 - **Aggiornamento configurazione**: spostato il file `application.properties` con proprietà NVIDIA/LLM in `service/config/application.properties` (escluso da git); aggiornato `AGENTS.md` con le proprietà `nvidia.api.key`, `llm.base-url`, `llm.model`
 - **Task 1.3 completato**: `service/src/main/resources/data/initial-data.json` popolato con 50 record di esempio (13 filamenti PLA/PETG/ABS/TPU, 12 stampe, 25 relazioni StampaFilamento) — nessun dato fasullo, pesi coerenti tra filamenti, stampe e relazioni
+- **Task 4.1 completato**: `FilamentoObserver`, `FilamentoEvent`, `ObservationManager` in `com.printlab.observer` (infrastruttura pattern Observer)
+- **Task 4.2 completato**: `FilamentoObservable` in `com.printlab.model.observable` - wrapper Subject attorno a `Filamento`, notifica cambiamenti `peso_residuo` e `soglia_allarme`
+- **Task 4.3 completato**: 3 controller UI in `com.printlab.ui.controller` (`CtrlS1_Panoramica`, `CtrlS2_Stampe`, `CtrlS3_DettaglioBobine`) + `StatoIndicatore` enum; S1/S2 osservatori globali, S3 osservatore per-filamento; rimosso `stimaDaEvento` (fallback non necessario)
+- **`Rb4Handler` modificato**: integra effettivamente `ObservationManager`, pubblica `FilamentoEvent(TipoModifica.PESO_RESIDUO)` quando un filamento scende sotto soglia (non più solo commento todo)
+- **Configurazione build**: `service/pom.xml` con `spring-boot-maven-plugin` classifier `exec` per jar regolare + fat jar; `app/pom.xml` con dipendenza `com.printlab:service`; rimosso `module-info.java` da `app`
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
