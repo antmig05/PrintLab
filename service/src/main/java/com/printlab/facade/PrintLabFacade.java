@@ -14,17 +14,20 @@ import com.printlab.service.FilamentoService;
 import com.printlab.service.StampaService;
 import com.printlab.validation.context.ValidationContext;
 import com.printlab.validation.exception.ValidationException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
+import com.google.gson.JsonParser;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Facade unificato per le 3 UI JavaFX (S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine).
@@ -61,7 +64,7 @@ public class PrintLabFacade {
     private final FilamentoRepository filamentoRepository;
     private final StampaRepository stampaRepository;
     private final StampaFilamentoRepository stampaFilamentoRepository;
-    private final ObjectMapper objectMapper;
+    private final Gson gson;
 
     @Value("${nvidia.api.key:}")
     private String nvidiaApiKey;
@@ -70,14 +73,13 @@ public class PrintLabFacade {
                           FilamentoService filamentoService,
                           FilamentoRepository filamentoRepository,
                           StampaRepository stampaRepository,
-                          StampaFilamentoRepository stampaFilamentoRepository,
-                          ObjectMapper objectMapper) {
+                          StampaFilamentoRepository stampaFilamentoRepository) {
         this.stampaService = stampaService;
         this.filamentoService = filamentoService;
         this.filamentoRepository = filamentoRepository;
         this.stampaRepository = stampaRepository;
         this.stampaFilamentoRepository = stampaFilamentoRepository;
-        this.objectMapper = objectMapper;
+        this.gson = new Gson();
     }
 
     // ------------------------------------------------------------------
@@ -110,8 +112,10 @@ public class PrintLabFacade {
         Map<String, Object> dati;
         try {
             ClassPathResource resource = new ClassPathResource(INITIAL_DATA_PATH);
-            JsonNode root = objectMapper.readTree(resource.getInputStream());
-            dati = objectMapper.convertValue(root, Map.class);
+            try (InputStreamReader reader = new InputStreamReader(
+                    resource.getInputStream(), StandardCharsets.UTF_8)) {
+                dati = gson.fromJson(JsonParser.parseReader(reader), Map.class);
+            }
         } catch (Exception e) {
             throw new IllegalStateException(
                     "Impossibile leggere il file di dati iniziali " + INITIAL_DATA_PATH + ": " + e.getMessage(), e);
