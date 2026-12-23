@@ -167,35 +167,35 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 
 ### Task 6.1 - DTO e Client NVIDIA LLM
 - **Descrizione**: Creare `DiagnosisRequest`, `DiagnosisResponse` DTO, `NvidiaLlmClient` (HTTP client con auth, timeout, retry, gestione errori)
-- **File da creare**: `com.printlab.dto.llm.*`, `com.printlab.client.llm.NvidiaLlmClient`
+- **File da creare**: `com.printlab.llm.dto.*`, `com.printlab.llm.client.NvidiaLlmClient`
 - **RF**: RF-5, RF-6, RF-7, RF-14
 - **RB**: Nessuna
 - **Sessione**: 1
 
 ### Task 6.2 - DiagnosisGenerator (Generatore)
 - **Descrizione**: Implementare `DiagnosisGenerator` che costruisce prompt contestuale (stampa + problema + materiale bobine) e chiama `NvidiaLlmClient`
-- **File da creare**: `com.printlab.service.llm.DiagnosisGenerator`
+- **File da creare**: `com.printlab.llm.DiagnosisGenerator`
 - **RF**: RF-5, RF-6, RF-14
 - **RB**: Nessuna
 - **Sessione**: 1
 
 ### Task 6.3 - DiagnosisValidator (Validatore/Critico)
 - **Descrizione**: Implementare `DiagnosisValidator` che verifica: schema JSON completo (tutti i campi richiesti), coerenza parametri vs materiale (es. temperature PLA vs ABS), range valori fisici plausibili
-- **File da creare**: `com.printlab.service.llm.DiagnosisValidator`
+- **File da creare**: `com.printlab.llm.DiagnosisValidator`
 - **RF**: RF-5, RF-6, RF-7, RF-14
 - **RB**: Nessuna (ma coerenza materiale)
 - **Sessione**: 1
 
 ### Task 6.4 - DiagnosisReflectionLoop (Ciclo Reflection)
 - **Descrizione**: Implementare `DiagnosisReflectionLoop` con max 2-3 iterazioni: Generatore → Validatore → se non valido invia feedback specifico al Generatore → ripeti. Se esaurito/errore → `DiagnosisFallback`
-- **File da creare**: `com.printlab.service.llm.DiagnosisReflectionLoop`, `DiagnosisFallback`
+- **File da creare**: `com.printlab.llm.DiagnosisReflectionLoop`, `com.printlab.llm.DiagnosisFallback`
 - **RF**: RF-5, RF-6, RF-7 (fallback amichevole)
 - **RB**: Nessuna
 - **Sessione**: 1
 
 ### Task 6.5 - LlmDiagnosisService (Orchestratore)
 - **Descrizione**: Implementare `LlmDiagnosisService` che coordina il flusso completo: riceve richiesta, esegue `DiagnosisReflectionLoop`, salva `llm_diagnosis_json` su `Stampa3D`, restituisce risposta strutturata o fallback
-- **File da creare**: `com.printlab.service.llm.LlmDiagnosisService`
+- **File da creare**: `com.printlab.llm.LlmDiagnosisService`
 - **RF**: RF-5, RF-6, RF-7, RF-14
 - **RB**: Nessuna
 - **Sessione**: 1
