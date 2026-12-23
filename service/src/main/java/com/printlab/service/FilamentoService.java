@@ -61,6 +61,16 @@ public class FilamentoService {
     }
 
     /**
+     * Conta il totale delle bobine presenti nel database.
+     *
+     * @return numero di bobine
+     */
+    @Transactional(readOnly = true)
+    public long countFilamenti() {
+        return filamentoRepository.count();
+    }
+
+    /**
      * Restituisce la bobina con l'id indicato, se presente.
      *
      * @param id id della bobina (non {@code null})

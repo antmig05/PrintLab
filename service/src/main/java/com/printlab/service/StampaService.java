@@ -24,8 +24,8 @@ import java.util.Optional;
  * {@link PrintValidationChain} (RB-2 &rarr; RB-3 &rarr; RB-1 &rarr; RB-4) prima
  * di persistere la stampa e le associazioni a {@link StampaFilamento}.
  * <p>
- * Questa versione base integra la catena di validazione; il task 5.3 completer&agrave;
- * il service con lettura, filtri RF-10 e altre operazioni di CRUD.
+ * Completa il task 5.3 con metodi di lettura, filtri RF-10, dettaglio stampa
+ * e calcolo consumo totale.
  *
  * @see PrintValidationChain
  * @see ValidationContext
@@ -121,5 +121,75 @@ public class StampaService {
 
         salvata.setConsumoTotaleFilamento(consumoTotale);
         return stampaRepository.save(salvata);
+    }
+
+    // ------------------------------------------------------------------
+    // Lettura e filtri (RF-10)
+    // ------------------------------------------------------------------
+
+    /**
+     * Restituisce tutte le stampe presenti nel database.
+     *
+     * @return lista di stampe (mai {@code null})
+     */
+    @Transactional(readOnly = true)
+    public List<Stampa3D> trovaTutti() {
+        return stampaRepository.findAll();
+    }
+
+    /**
+     * Conta il totale delle stampe presenti nel database.
+     *
+     * @return numero di stampe
+     */
+    @Transactional(readOnly = true)
+    public long countStampe() {
+        return stampaRepository.count();
+    }
+
+    /**
+     * Restituisce la stampa con l'id indicato, se presente.
+     *
+     * @param id id della stampa (non {@code null})
+     * @return {@link Optional} contenente la stampa, vuota se non trovata
+     */
+    @Transactional(readOnly = true)
+    public Optional<Stampa3D> trovaPerId(Long id) {
+        return stampaRepository.findById(id);
+    }
+
+    /**
+     * Cerca stampe applicando filtri opzionali (RF-10).
+     *
+     * @param nome       filtro per nome contenente (case-insensitive, {@code null} = ignora)
+     * @param esito      filtro per esito esatto ({@code null} = ignora)
+     * @param materiale  filtro per materiale usato ({@code null} = ignora)
+     * @param dataInizio filtro data creazione >= ({@code null} = ignora)
+     * @param dataFine   filtro data creazione <= ({@code null} = ignora)
+     * @return lista di stampe corrispondenti ai filtri (mai {@code null})
+     */
+    @Transactional(readOnly = true)
+    public List<Stampa3D> cercaStampe(String nome,
+                                      com.printlab.model.enums.EsitoStampa esito,
+                                      String materiale,
+                                      LocalDateTime dataInizio,
+                                      LocalDateTime dataFine) {
+        return stampaRepository.cercaStampe(nome, esito, materiale, dataInizio, dataFine);
+    }
+
+    /**
+     * Calcola il consumo totale di filamento per una determinata stampa,
+     * sommando i pesi consumati di tutte le bobine associate (RB-5 support).
+     *
+     * @param idStampa id della stampa (non {@code null})
+     * @return consumo totale in grammi, o {@code BigDecimal.ZERO} se nessuna associazione
+     * @throws IllegalArgumentException se la stampa non esiste
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal calcolaConsumoTotalePerStampa(Long idStampa) {
+        if (!stampaRepository.existsById(idStampa)) {
+            throw new IllegalArgumentException("Stampa id " + idStampa + " non trovata");
+        }
+        return stampaFilamentoRepository.sommaPesoConsumatoPerStampa(idStampa);
     }
 }

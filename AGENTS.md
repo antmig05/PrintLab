@@ -20,8 +20,8 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 - **Fase 2 (Data Layer) completata**: Task 2.1, 2.2, 2.3, 2.4 chiusi
 - **Fase 3 (Chain of Responsibility) completata**: Task 3.1, 3.2, 3.3, 3.4, 3.5, 3.6 chiusi
 - **Fase 4 (Observer) completata**: Task 4.1, 4.2, 4.3 chiusi
-- **Fase 5 (Facade + Service) in corso**: Task 5.1 (`PrintLabFacade`) completato, Task 5.2 (`FilamentoService`) completato
-- **Prossima fase**: Fase 6 - Reflection LLM (o completamento Fase 5 con `StampaService` se necessario)
+- **Fase 5 (Facade + Service) completata**: Task 5.1 (`PrintLabFacade`), Task 5.2 (`FilamentoService`), Task 5.3 (`StampaService`) chiusi
+- **Prossima fase**: Fase 6 - Reflection LLM
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -232,7 +232,8 @@ PrintLab/
 │   ├── facade/
 │   │   └── PrintLabFacade.java            # Task 5.1 - Facade unificato per UI
 │   └── service/
-│       └── FilamentoService.java          # Task 5.2 - CRUD filamenti + business rules
+│       ├── FilamentoService.java          # Task 5.2 - CRUD filamenti + business rules
+│       └── StampaService.java             # Task 5.3 - CRUD stampe, filtri RF-10, consumo totale
 ├── app/                 # Modulo JavaFX (frontend)
 │   └── src/main/java/com/printlab/ui/controller/
 │       ├── StatoIndicatore.java               # Task 4.3 - enum ROSSO/GIALLO/VERDE
@@ -281,5 +282,6 @@ PrintLab/
 - **Configurazione build**: `service/pom.xml` con `spring-boot-maven-plugin` classifier `exec` per jar regolare + fat jar; `app/pom.xml` con dipendenza `com.printlab:service`; rimosso `module-info.java` da `app`
 - **Task 5.1 completato**: `PrintLabFacade` in `com.printlab.facade` — interfaccia unificata per UI con metodi `inizializzaDatabase()`, `caricaFilamenti()`, `salvaStampa()`, `eliminaBobina()`, `cercaStampe()`, `getStatoSalute()`, `ottieniConsumoMateriale()`, `ottieniPercentualeFilamento()`
 - **Task 5.2 completato**: `FilamentoService` in `com.printlab.service` — CRUD filamenti con validazione nome univoco (RF-1, RF-8), soglia allarme default 100g (RB-4), eliminazione bloccata per stampe negli ultimi 30 giorni, calcolo percentuale utilizzo (RB-6); aggiunta query `countAssociazioniRecenti` a `StampaFilamentoRepository`
+- **Task 5.3 completato**: `StampaService` completato con metodi di lettura `trovaTutti()`, `trovaPerId()`, `cercaStampe()` con filtri RF-10 (nome, esito, materiale, date), `calcolaConsumoTotalePerStampa()` per il consumo totale per stampa
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.

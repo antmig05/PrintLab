@@ -239,7 +239,7 @@ public class PrintLabFacade {
                                       String materiale,
                                       LocalDateTime dataInizio,
                                       LocalDateTime dataFine) {
-        return stampaRepository.cercaStampe(nome, esito, materiale, dataInizio, dataFine);
+        return stampaService.cercaStampe(nome, esito, materiale, dataInizio, dataFine);
     }
 
     // ------------------------------------------------------------------
@@ -259,8 +259,8 @@ public class PrintLabFacade {
     @Transactional(readOnly = true)
     public Map<String, Object> getStatoSalute() {
         Map<String, Object> record = new LinkedHashMap<>();
-        record.put("bobine", Math.toIntExact(filamentoRepository.countFilamenti()));
-        record.put("stampe", Math.toIntExact(stampaRepository.countStampe()));
+        record.put("bobine", Math.toIntExact(filamentoService.countFilamenti()));
+        record.put("stampe", Math.toIntExact(stampaService.countStampe()));
 
         Map<String, Object> risultato = new LinkedHashMap<>();
         risultato.put("stato", "OK");
