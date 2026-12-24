@@ -96,6 +96,8 @@ public class PrintLabFacade {
      * Se il database già contiene dati, lascia invariato l'esistente
      * per proteggere le personalizzazioni utente (distinzione avvio automatico
      * vs bottone manuale "Inizializza DB", RF-15 / Scenario 3.4).
+     * <p>
+     * Questa è la modalità <b>automatica</b> (usata all'avvio, task 8.1).
      *
      * @return mappa con i conteggi finali {@code {bobine, stampe}}
      */
@@ -111,7 +113,48 @@ public class PrintLabFacade {
             );
         }
 
-        // DB vuoto: carica da initial-data.json
+        caricaDaJson();
+
+        return Map.of(
+                "bobine", Math.toIntExact(filamentoRepository.countFilamenti()),
+                "stampe", Math.toIntExact(stampaRepository.countStampe())
+        );
+    }
+
+    /**
+     * Esegue l'inizializzazione <b>manuale</b> (bottone "Inizializza DB").
+     * Cancella SEMPRE tutti i dati (tutte le tabelle: {@code StampaFilamento},
+     * {@code Stampa3D}, {@code Filamento}) e li ricarica da {@code initial-data.json}.
+     * <p>
+     * Diverso dall'inizializzazione automatica all'avvio (vedi {@link #inizializzaDatabase()}):
+     * questa operazione sovrascrive qualsiasi dato esistente e restituisce sempre 200 OK.
+     *
+     * @return mappa con i conteggi finali {@code {bobine, stampe}}
+     */
+    @Transactional
+    public Map<String, Integer> inizializzaDatabaseManuale() {
+        // Cancella TUTTI i dati (reset completo), rispettando l'ordine delle FK:
+        // prima le associazioni, poi stampe e filamenti.
+        stampaFilamentoRepository.deleteAll();
+        stampaRepository.deleteAll();
+        filamentoRepository.deleteAll();
+
+        caricaDaJson();
+
+        return Map.of(
+                "bobine", Math.toIntExact(filamentoRepository.countFilamenti()),
+                "stampe", Math.toIntExact(stampaRepository.countStampe())
+        );
+    }
+
+    /**
+     * Carica i dati da {@code data/initial-data.json} nel database.
+     * <p>
+     * Inserisce filamenti (tramite {@link FilamentoService}), stampe e
+     * associazioni stampa-filamento. Utilizzato sia dalla modalità automatica
+     * che da quella manuale.
+     */
+    private void caricaDaJson() {
         Map<String, Object> dati;
         try {
             ClassPathResource resource = new ClassPathResource(INITIAL_DATA_PATH);
@@ -167,11 +210,6 @@ public class PrintLabFacade {
                 stampaFilamentoRepository.save(associazione);
             }
         }
-
-        return Map.of(
-                "bobine", Math.toIntExact(filamentoRepository.countFilamenti()),
-                "stampe", Math.toIntExact(stampaRepository.countStampe())
-        );
     }
 
     // ------------------------------------------------------------------
