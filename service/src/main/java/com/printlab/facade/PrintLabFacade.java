@@ -329,6 +329,29 @@ public class PrintLabFacade {
         return stampaService.cercaStampe(nome, esito, materiale, dataInizio, dataFine);
     }
 
+    /**
+     * Restituisce tutte le stampe presenti nel database.
+     *
+     * @return lista di stampe (mai {@code null})
+     */
+    @Transactional(readOnly = true)
+    public List<Stampa3D> trovaTuttiStampe() {
+        return stampaService.trovaTutti();
+    }
+
+    /**
+     * Restituisce la stampa con l'id indicato.
+     *
+     * @param id id della stampa (non {@code null})
+     * @return la stampa trovata
+     * @throws IllegalArgumentException se la stampa non esiste (404)
+     */
+    @Transactional(readOnly = true)
+    public Stampa3D trovaStampaPerId(Long id) {
+        return stampaService.trovaPerId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Stampa id " + id + " non trovata"));
+    }
+
     // ------------------------------------------------------------------
     // Health check (RF-16)
     // ------------------------------------------------------------------
