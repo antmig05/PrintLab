@@ -60,6 +60,23 @@ public class DiagnosisGenerator {
      * @throws LlmClientException se la stampa non esiste o la chiamata all'API fallisce
      */
     public String generaDiagnosi(Long stampaId, String problemaComune) throws LlmClientException {
+        return generaDiagnosi(stampaId, problemaComune, null);
+    }
+
+    /**
+     * Costruisce il prompt contestuale per la diagnosi di una stampa 3D, includendo
+     * eventuale feedback di correzione dal validatore, e lo invia all'API NVIDIA LLM.
+     * <p>
+     * Utilizzato dal ciclo Reflection (Task 6.4) per inviare al Generatore i campi
+     * da correggere quando la validazione non supera i controlli.
+     *
+     * @param stampaId       id della stampa da diagnosticare
+     * @param problemaComune problema comune selezionato dall'utente (uno degli 8 valori RF-14)
+     * @param feedback       elenco di errori da correggere (pu&ograve; essere {@code null} o vuoto)
+     * @return testo della risposta LLM (raw JSON string da validare nel passo successivo)
+     * @throws LlmClientException se la stampa non esiste o la chiamata all'API fallisce
+     */
+    public String generaDiagnosi(Long stampaId, String problemaComune, List<String> feedback) throws LlmClientException {
         // 1. Recupero stampa dal database
         Stampa3D stampa = stampaService.trovaPerId(stampaId)
                 .orElseThrow(() -> new LlmClientException("Stampa id " + stampaId + " non trovata."));
@@ -82,11 +99,41 @@ public class DiagnosisGenerator {
             }
         }
 
-        // 3. Costruzione prompt contestuale
-        String prompt = costruisciPrompt(stampa, problemaComune, dettagliMateriali);
+        // 3. Costruzione prompt contestuale (con feedback se presente)
+        String prompt;
+        if (feedback != null && !feedback.isEmpty()) {
+            prompt = costruisciPromptConFeedback(stampa, problemaComune, dettagliMateriali, feedback);
+        } else {
+            prompt = costruisciPrompt(stampa, problemaComune, dettagliMateriali);
+        }
 
         // 4. Chiamata all'API NVIDIA LLM
         return nvidiaLlmClient.generaDiagnosi(prompt);
+    }
+
+    /**
+     * Costruisce il prompt in italiano da inviare all'LLM, includendo una sezione
+     * con il feedback di correzione restituito dal validatore.
+     *
+     * @param stampa           stampa da diagnosticare
+     * @param problemaComune   problema comune selezionato dall'utente
+     * @param dettagliMateriali elenco di stringhe descrittive delle bobine usate
+     * @param feedback         errori da correggere (non vuoto)
+     * @return prompt completo con sezione di revisione
+     */
+    private String costruisciPromptConFeedback(Stampa3D stampa,
+                                               String problemaComune,
+                                               List<String> dettagliMateriali,
+                                               List<String> feedback) {
+        StringBuilder sb = new StringBuilder(costruisciPrompt(stampa, problemaComune, dettagliMateriali));
+        sb.append("\n\n=== FEEDBACK DI REVISIONE ===\n");
+        sb.append("La risposta precedente non ha superato la validazione. Corriggi i seguenti errori:\n");
+        for (String errore : feedback) {
+            sb.append("- ").append(errore).append("\n");
+        }
+        sb.append("Rispondi nuovamente SOLO con un oggetto JSON valido che corregga tutti i punti sopra.\n");
+        sb.append("Non includere testo fuori dal JSON.");
+        return sb.toString();
     }
 
     /**

@@ -282,6 +282,14 @@ public class DiagnosisValidator {
             return new DiagnosisValidationResult(false, errori, null);
         }
 
+        /**
+         * Crea un risultato non valido che contiene comunque una risposta di fallback
+         * (es. quando sono state esaurite le iterazioni del ciclo Reflection).
+         */
+        public static DiagnosisValidationResult nonValido(List<String> errori, DiagnosisResponse risposta) {
+            return new DiagnosisValidationResult(false, errori, risposta);
+        }
+
         public boolean isValido() {
             return valido;
         }
