@@ -7,7 +7,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 ## Stato Attuale
 
 - **Data di creazione**: 17 dicembre 2026
-- **Ultimo aggiornamento**: 24 dicembre 2026 (Fase 6 in corso)
+- **Ultimo aggiornamento**: 24 dicembre 2026 (Fase 6 completata)
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
@@ -21,8 +21,8 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 - **Fase 3 (Chain of Responsibility) completata**: Task 3.1, 3.2, 3.3, 3.4, 3.5, 3.6 chiusi
 - **Fase 4 (Observer) completata**: Task 4.1, 4.2, 4.3 chiusi
 - **Fase 5 (Facade + Service) completata**: Task 5.1 (`PrintLabFacade`), Task 5.2 (`FilamentoService`), Task 5.3 (`StampaService`) chiusi
-- **Fase 6 (Reflection LLM) in corso**: Task 6.1 (`DiagnosisRequest`, `DiagnosisResponse`, `NvidiaLlmClient`, `LlmClientException`) chiusi; Task 6.2 (`DiagnosisGenerator`) chiuso; Task 6.3 (`DiagnosisValidator`) chiuso; Task 6.4 (`DiagnosisReflectionLoop`, `DiagnosisFallback`) chiuso; Task 6.5 da implementare
-- **Prossima fase**: Fase 6 - completare Reflection LLM (task 6.3-6.5)
+- **Fase 6 (Reflection LLM) completata**: Task 6.1 (`DiagnosisRequest`, `DiagnosisResponse`, `NvidiaLlmClient`, `LlmClientException`) chiusi; Task 6.2 (`DiagnosisGenerator`) chiuso; Task 6.3 (`DiagnosisValidator`) chiuso; Task 6.4 (`DiagnosisReflectionLoop`, `DiagnosisFallback`) chiuso; Task 6.5 (`LlmDiagnosisService`) chiuso
+- **Prossima fase**: Fase 7 - REST Controllers (task 7.1-7.7)
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -176,6 +176,7 @@ Le entità JPA e i repository sono stati implementati in **Java puro senza Lombo
   - `DiagnosisValidator.java` (parsing e validazione risposta JSON diagnosi)
   - `DiagnosisFallback.java` (risposta amichevole quando validazione fallisce)
   - `DiagnosisReflectionLoop.java` (ciclo Generatore → Validatore → revisione, max 3 iterazioni)
+  - `LlmDiagnosisService.java` (orchestratore: esegue loop, salva `llm_diagnosis_json` su `Stampa3D`, restituisce risposta o fallback)
   - Nessuna dipendenza Lombok
 - I tipi numerici per i pesi usano `BigDecimal`
 - `DiagnosisResponse` e `ParametriRaccomandati` usano annotation `@SerializedName` di Gson per mappare i campi JSON `snake_case` (es. `cause_possibili`, `temperatura_ugello`) sui campi Java `camelCase`
@@ -244,6 +245,7 @@ PrintLab/
 │       │   └── DiagnosisValidator.java     # Task 6.3 - validatore/critico diagnosi LLM (schema + coerenza materiale)
 │       │   └── DiagnosisFallback.java      # Task 6.4 - risposta fallback amichevole (RF-7)
 │       │   └── DiagnosisReflectionLoop.java # Task 6.4 - ciclo Generatore → Validatore → revisione (max 3 iterazioni)
+│       │   └── LlmDiagnosisService.java    # Task 6.5 - orchestratore flusso diagnosi + salvataggio JSON su Stampa3D
 │       ├── model/
 │       │   ├── observable/
 │       │   │   └── FilamentoObservable.java   # Task 4.2 - Subject Observer
@@ -309,5 +311,6 @@ PrintLab/
 - **Task 5.3 completato**: `StampaService` completato con metodi di lettura `trovaTutti()`, `trovaPerId()`, `cercaStampe()` con filtri RF-10 (nome, esito, materiale, date), `calcolaConsumoTotalePerStampa()` per il consumo totale per stampa
 - **Task 6.3 completato**: `DiagnosisValidator` in `com.printlab.llm` — validatore/critico della diagnosi LLM che verifica schema JSON completo, coerenza parametri (temperatura ugello/piatto) vs materiale (PLA vs ABS, ecc.) e range fisici plausibili; restituisce `DiagnosisValidationResult` con esito e lista errori per il ciclo reflection (Task 6.4)
 - **Task 6.4 completato**: `DiagnosisReflectionLoop` e `DiagnosisFallback` in `com.printlab.llm` — ciclo Generatore → Validatore → revisione con max 3 iterazioni; invia feedback specifico al Generatore quando non valido; fallback amichevole (RF-7) quando esaurite le iterazioni o errore generatore; `DiagnosisGenerator` esteso con overload che accetta feedback per la revisione del prompt
+- **Task 6.5 completato**: `LlmDiagnosisService` in `com.printlab.llm` — orchestratore del flusso diagnosi: recupera materiale della stampa, esegue `DiagnosisReflectionLoop`, salva `llm_diagnosis_json` su `Stampa3D` se valida, restituisce `DiagnosisResponse` strutturata o fallback amichevole (RF-7)
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
