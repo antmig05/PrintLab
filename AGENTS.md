@@ -7,7 +7,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 ## Stato Attuale
 
 - **Data di creazione**: 17 dicembre 2026
-- **Ultimo aggiornamento**: 24 dicembre 2026 (Fase 6 completata)
+- **Ultimo aggiornamento**: 24 dicembre 2026 (Fase 7 completata)
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
@@ -22,7 +22,15 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 - **Fase 4 (Observer) completata**: Task 4.1, 4.2, 4.3 chiusi
 - **Fase 5 (Facade + Service) completata**: Task 5.1 (`PrintLabFacade`), Task 5.2 (`FilamentoService`), Task 5.3 (`StampaService`) chiusi
 - **Fase 6 (Reflection LLM) completata**: Task 6.1 (`DiagnosisRequest`, `DiagnosisResponse`, `NvidiaLlmClient`, `LlmClientException`) chiusi; Task 6.2 (`DiagnosisGenerator`) chiuso; Task 6.3 (`DiagnosisValidator`) chiuso; Task 6.4 (`DiagnosisReflectionLoop`, `DiagnosisFallback`) chiuso; Task 6.5 (`LlmDiagnosisService`) chiuso
-- **Prossima fase**: Fase 7 - REST Controllers (task 7.1-7.7)
+- **Fase 7 (REST Controllers) completata**: Task 7.1-7.7 chiusi
+  - Task 7.1: `HealthController` → `GET /health`
+  - Task 7.2: `InizializzaController` → `POST /inizializza`
+  - Task 7.3: `FilamentoController` → `GET/POST/PUT/DELETE /filamenti` + `GET /filamenti/{id}`
+  - Task 7.4: `StampaController` → `GET/POST /stampe` + `GET /stampe/{id}`
+  - Task 7.5: `ConsumoMaterialeController` → `GET /consumo-materiale`
+  - Task 7.6: `PercentualeFilamentoController` → `GET /filamenti/{id}/percentuale`
+  - Task 7.7: `DiagnosisController` → `POST /api/diagnosis`
+- **Prossima fase**: Fase 8 - Inizializzazione Auto (`DatabaseInitializer` all'avvio del servizio)
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -90,7 +98,8 @@ Il file `docs/DESIGN.md` documenta 4 pattern principali adottati per risolvere p
 1. **Chain of Responsibility** - Validazione regole business RB-1→RB-6 prima salvataggio stampa
    - Handler sequenziali: RB-2 (peso ≤ residuo) → RB-3 (somma ≤ totale) → RB-1 (aggiorna residuo) → RB-4 (allarme soglia)
    - Restituisce errori specifici: 422 (RB-2), 409 (RB-3)
-   - `Rb4Handler` integra ora `ObservationManager`: quando un filamento scende sotto soglia, pubblica un `FilamentoEvent(TipoModifica.PESO_RESIDUO)` per notificare i controller UI
+   - Package `com.printlab.validation`: `ValidationHandler`, `ValidationChain`, `PrintValidationChain`, `ValidationContext`, `ValidationException` + handler `Rb1Handler`, `Rb2Handler`, `Rb3Handler`, `Rb4Handler`
+   - `Rb4Handler` integra `ObservationManager`: quando un filamento scende sotto soglia, pubblica un `FilamentoEvent(TipoModifica.PESO_RESIDUO)` per notificare i controller UI
 
 2. **Observer** - Allerta livello basso filamento con refresh GUI automatico
    - `FilamentoObservable` (Subject, package `com.printlab.model.observable`) avvolge l'entità `Filamento` e notifica cambiamenti su `peso_residuo` e `soglia_allarme` tramite `ObservationManager`
@@ -148,8 +157,8 @@ Il file `docs/PLAN.md` contiene il piano di sviluppo completo con **42 task** su
    - Task 4.3: Controller UI S1, S2, S3 che implementano `FilamentoObserver`
 5. **Facade + Service** (3 task) - PrintLabFacade, FilamentoService, StampaService
 6. **Reflection LLM** (5 task) - Ciclo Generatore→Validatore→Revisione per diagnosi
-7. **REST Controllers** (7 task) - 7 endpoint API completi
-8. **Inizializzazione Auto** (1 task) - DatabaseInitializer all'avvio
+7. **REST Controllers** (7 task) - 7 endpoint API completi ✅ completata
+8. **Inizializzazione Auto** (1 task) - DatabaseInitializer all'avvio (prossima)
 9. **JavaFX UI** (5 task) - S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine, Navigazione
 10. **Testing** (5 task) - **Test SENZA connessione LLM NVIDIA** (mock obbligatorio)
 
@@ -167,6 +176,8 @@ Le entità JPA e i repository sono stati implementati in **Java puro senza Lombo
 - I tipi numerici per i pesi usano `BigDecimal` (non `int` né `double`) per evitare errori di arrotondamento su calcoli decimali (percentuale utilizzo, consumo cumulato) e per mappare correttamente le colonne `DECIMAL` di MySQL
 - I repository estendono solo `JpaRepository` (rimosso `JpaSpecificationExecutor`, non necessario per le query attuali)
 - Le query di aggregazione per RB-5 usano **SQL nativo** (`@Query(nativeQuery = true)`) sui nomi delle tabelle reali (`filamenti`, `stampe_filamento`)
+- Enums nel package `com.printlab.model.enums`: `EsitoStampa.java`, `Materiale.java`, `ProblemaComune.java`
+- `FilamentoListener` in `com.printlab.model.listener` per callback JPA sull'entità `Filamento`
 
 ### Scelte di Implementazione (Fase 6 - Reflection LLM)
 
@@ -234,6 +245,19 @@ PrintLab/
 │   ├── config/
 │   │   └── application.properties  # configurazione esterna (NVIDIA key, llm.base-url, llm.model) - NON versionare
 │   └── src/main/java/com/printlab/
+│       ├── controller/                    # Fase 7 - REST Controllers
+│       │   ├── HealthController.java          # Task 7.1 - GET /health
+│       │   ├── InizializzaController.java     # Task 7.2 - POST /inizializza
+│       │   ├── FilamentoController.java       # Task 7.3 - CRUD /filamenti
+│       │   ├── StampaController.java          # Task 7.4 - CRUD /stampe
+│       │   ├── ConsumoMaterialeController.java # Task 7.5 - GET /consumo-materiale
+│       │   ├── PercentualeFilamentoController # Task 7.6 - GET /filamenti/{id}/percentuale
+│       │   └── DiagnosisController.java       # Task 7.7 - POST /api/diagnosis
+│       ├── controller/dto/
+│       │   ├── DiagnosisApiRequest.java       # DTO richiesta diagnosi (id_stampa, problema_comune)
+│       │   └── StampaCreazioneRequest.java    # DTO creazione stampa con consumi filamento
+│       ├── facade/
+│       │   └── PrintLabFacade.java            # Task 5.1 - Facade unificato per UI (migrato a Gson)
 │       ├── llm/
 │       │   ├── dto/
 │       │   │   ├── DiagnosisRequest.java   # Task 6.1 - DTO input diagnosi
@@ -241,31 +265,67 @@ PrintLab/
 │       │   ├── client/
 │       │   │   ├── LlmClientException.java # Task 6.1 - eccezione dominio errori NVIDIA
 │       │   │   └── NvidiaLlmClient.java    # Task 6.1 - client HTTP Gson + RestTemplate verso API NVIDIA
-│       │   └── DiagnosisGenerator.java     # Task 6.2 - costruisce prompt e chiama NvidiaLlmClient
-│       │   └── DiagnosisValidator.java     # Task 6.3 - validatore/critico diagnosi LLM (schema + coerenza materiale)
-│       │   └── DiagnosisFallback.java      # Task 6.4 - risposta fallback amichevole (RF-7)
-│       │   └── DiagnosisReflectionLoop.java # Task 6.4 - ciclo Generatore → Validatore → revisione (max 3 iterazioni)
+│       │   ├── DiagnosisGenerator.java     # Task 6.2 - costruisce prompt e chiama NvidiaLlmClient
+│       │   ├── DiagnosisValidator.java     # Task 6.3 - validatore/critico diagnosi LLM (schema + coerenza materiale)
+│       │   ├── DiagnosisFallback.java      # Task 6.4 - risposta fallback amichevole (RF-7)
+│       │   ├── DiagnosisReflectionLoop.java # Task 6.4 - ciclo Generatore → Validatore → revisione (max 3 iterazioni)
 │       │   └── LlmDiagnosisService.java    # Task 6.5 - orchestratore flusso diagnosi + salvataggio JSON su Stampa3D
 │       ├── model/
-│       │   ├── observable/
-│       │   │   └── FilamentoObservable.java   # Task 4.2 - Subject Observer
-│       │   └── Filamento.java
+│       │   ├── Filamento.java
+│       │   ├── Stampa3D.java
+│       │   ├── StampaFilamento.java
+│       │   ├── enums/
+│       │   │   ├── EsitoStampa.java        # enum esito stampa (9 valori)
+│       │   │   ├── Materiale.java          # enum materiale filamento (PLA, PETG, ABS, TPU)
+│       │   │   └── ProblemaComune.java     # enum problema comune (8 valori RF-14)
+│       │   ├── listener/
+│       │   │   └── FilamentoListener.java  # callback JPA entità Filamento
+│       │   └── observable/
+│       │       └── FilamentoObservable.java   # Task 4.2 - Subject Observer
 │       ├── observer/
 │       │   ├── FilamentoObserver.java         # Task 4.1 - interfaccia funzionale
 │       │   ├── FilamentoEvent.java            # Task 4.1 - evento con TipoModifica
 │       │   └── ObservationManager.java        # Task 4.1 - singleton thread-safe
-│       └── validation/handler/Rb4Handler.java # Modificato: notifica ObservationManager
-│   ├── facade/
-│   │   └── PrintLabFacade.java            # Task 5.1 - Facade unificato per UI (migrato a Gson)
-│   └── service/
-│       ├── FilamentoService.java          # Task 5.2 - CRUD filamenti + business rules
-│       └── StampaService.java             # Task 5.3 - CRUD stampe, filtri RF-10, consumo totale
+│       ├── repository/
+│       │   ├── FilamentoRepository.java
+│       │   ├── StampaFilamentoRepository.java
+│       │   ├── StampaRepository.java
+│       │   └── dto/ConsumoMaterialeDto.java   # DTO output GET /consumo-materiale
+│       ├── service/
+│       │   ├── FilamentoService.java          # Task 5.2 - CRUD filamenti + business rules
+│       │   ├── StampaService.java             # Task 5.3 - CRUD stampe, filtri RF-10, consumo totale
+│       │   └── ServiceApplication.java        # classe main Spring Boot
+│       └── validation/
+│           ├── chain/
+│           │   ├── ValidationChain.java
+│           │   └── PrintValidationChain.java  # catena handler RB-1→RB-6
+│           ├── context/
+│           │   └── ValidationContext.java     # contesto validazione (FilamentoConsumo)
+│           ├── exception/
+│           │   └── ValidationException.java   # eccezione validazione con codice regola + HTTP status
+│           └── handler/
+│               ├── ValidationHandler.java
+│               ├── Rb1Handler.java
+│               ├── Rb2Handler.java
+│               ├── Rb3Handler.java
+│               └── Rb4Handler.java            # notifica ObservationManager (RB-4)
+│   └── src/main/resources/
+│       ├── application.properties             # placeholder proprietà LLM + import opzionale config esterna
+│       └── data/
+│           └── initial-data.json              # 50 record di esempio (13 filamenti, 12 stampe, 25 associazioni)
 ├── app/                 # Modulo JavaFX (frontend)
+│   ├── src/main/java/com/printlab/app/
+│   │   ├── App.java                         # classe principale JavaFX Application
+│   │   ├── PrimaryController.java           # controller schermata primaria
+│   │   └── SecondaryController.java         # controller schermata secondaria
 │   └── src/main/java/com/printlab/ui/controller/
 │       ├── StatoIndicatore.java               # Task 4.3 - enum ROSSO/GIALLO/VERDE
 │       ├── CtrlS1_Panoramica.java             # Task 4.3 - osservatore globale
 │       ├── CtrlS2_Stampe.java                 # Task 4.3 - osservatore globale
 │       └── CtrlS3_DettaglioBobine.java        # Task 4.3 - osservatore per-filamento
+│   └── src/main/resources/com/printlab/app/
+│       ├── primary.fxml
+│       └── secondary.fxml
 ├── data/                # File dati iniziali (initial-data.json)
 └── ...                  # Altri file progetto
 ```
@@ -282,11 +342,11 @@ PrintLab/
 
 ### Bisogni Futuri (da monitorare):
 
-- Implementazione interfaccia JavaFX (S1, S2, S3 come descritte in SPEC) - FXML e wiring completo
-- Integrazione LLM NVIDIA per endpoint `/api/diagnosis`
+- **Fase 8**: Implementare `DatabaseInitializer` per l'inizializzazione automatica del DB all'avvio del servizio Spring Boot (solo se DB non esiste o è vuoto)
+- **Fase 9**: Completare interfaccia JavaFX (S1, S2, S3) - FXML e wiring completo (`App.java`, `PrimaryController`, `SecondaryController` già presenti)
+- **Fase 10**: Scrivere test automatizzati con mock LLM in entrambi i moduli (`/service` e `/app`)
 - Connessione database MySQL con configurazione corretta
-- Implementazione delle schermate descritte in SPEC sezione 4
-- Fase 5: `PrintLabFacade`, `FilamentoService`, `StampaService` per orchestrare backend e popolare le mappe filamenti nei controller UI
+- Proprietà LLM NVIDIA configurate dall'utente in `service/config/application.properties`
 
 ## Modifica Recenti
 
@@ -312,5 +372,6 @@ PrintLab/
 - **Task 6.3 completato**: `DiagnosisValidator` in `com.printlab.llm` — validatore/critico della diagnosi LLM che verifica schema JSON completo, coerenza parametri (temperatura ugello/piatto) vs materiale (PLA vs ABS, ecc.) e range fisici plausibili; restituisce `DiagnosisValidationResult` con esito e lista errori per il ciclo reflection (Task 6.4)
 - **Task 6.4 completato**: `DiagnosisReflectionLoop` e `DiagnosisFallback` in `com.printlab.llm` — ciclo Generatore → Validatore → revisione con max 3 iterazioni; invia feedback specifico al Generatore quando non valido; fallback amichevole (RF-7) quando esaurite le iterazioni o errore generatore; `DiagnosisGenerator` esteso con overload che accetta feedback per la revisione del prompt
 - **Task 6.5 completato**: `LlmDiagnosisService` in `com.printlab.llm` — orchestratore del flusso diagnosi: recupera materiale della stampa, esegue `DiagnosisReflectionLoop`, salva `llm_diagnosis_json` su `Stampa3D` se valida, restituisce `DiagnosisResponse` strutturata o fallback amichevole (RF-7)
+- **Task 7.1-7.7 completati**: 7 REST controller in `com.printlab.controller` che espongono tutti gli endpoint documentati in `docs/API.md`, delegando la logica a `PrintLabFacade` e `LlmDiagnosisService`; DTO `DiagnosisApiRequest` e `StampaCreazioneRequest` nel package `com.printlab.controller.dto`
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.

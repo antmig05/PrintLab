@@ -1,5 +1,6 @@
 package com.printlab.controller;
 
+import com.printlab.controller.dto.StampaCreazioneRequest;
 import com.printlab.facade.PrintLabFacade;
 import com.printlab.model.Stampa3D;
 import com.printlab.model.enums.EsitoStampa;

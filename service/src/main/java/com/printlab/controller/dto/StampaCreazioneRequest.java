@@ -1,10 +1,10 @@
-package com.printlab.controller;
+package com.printlab.controller.dto;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * DTO di richiesta per l'endpoint {@code POST /stampe} (Task 7.4).
+ * DTO di richiesta per l'endpoint {@code POST /stampe} (Task 7.4 - Fase 7).
  * <p>
  * Espone i campi JSON come descritti in {@code API.md}, usando {@code snake_case}
  * per i campi dei filamenti associati ({@code id_filamento}, {@code peso_consumato}).

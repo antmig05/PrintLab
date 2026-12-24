@@ -379,6 +379,15 @@ public class PrintLabFacade {
         return risultato;
     }
 
+    /**
+     * Indica se la chiave API NVIDIA &egrave; configurata.
+     *
+     * @return {@code true} se la chiave API &egrave; impostata e non vuota
+     */
+    public boolean isLlmConfigurato() {
+        return nvidiaApiKey != null && !nvidiaApiKey.isBlank();
+    }
+
     // ------------------------------------------------------------------
     // RB-5: Consumo materiale
     // ------------------------------------------------------------------
