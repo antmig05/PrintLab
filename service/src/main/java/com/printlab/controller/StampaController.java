@@ -5,7 +5,6 @@ import com.printlab.model.Stampa3D;
 import com.printlab.model.enums.EsitoStampa;
 import com.printlab.validation.context.ValidationContext;
 import com.printlab.validation.exception.ValidationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
