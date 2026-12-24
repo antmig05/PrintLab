@@ -1,5 +1,6 @@
 package com.printlab.llm.dto;
 
+import com.google.gson.annotations.SerializedName;
 import java.util.List;
 import java.util.Objects;
 
@@ -21,15 +22,18 @@ public class DiagnosisResponse {
     private String gravita;
 
     /** Cause possibili del problema. */
+    @SerializedName("cause_possibili")
     private List<String> causePossibili;
 
     /** Soluzione consigliata. */
     private String soluzione;
 
     /** Azioni consigliate per risolvere/mitigare il problema. */
+    @SerializedName("azioni_consigliate")
     private List<String> azioniConsigliati;
 
     /** Parametri di stampa raccomandati (temperatura ugello, piatto, ecc.). */
+    @SerializedName("parametri_raccomandati")
     private ParametriRaccomandati parametriRaccomandati;
 
     public DiagnosisResponse() {
@@ -135,10 +139,15 @@ public class DiagnosisResponse {
      */
     public static class ParametriRaccomandati {
 
+        @SerializedName("temperatura_ugello")
         private String temperaturaUgello;
+        @SerializedName("temperatura_piatto")
         private String temperaturaPiatto;
+        @SerializedName("velocita_stampa")
         private String velocitaStampa;
+        @SerializedName("raffreddamento")
         private String raffreddamento;
+        @SerializedName("adesione_piatto")
         private String adesionePiatto;
 
         public ParametriRaccomandati() {

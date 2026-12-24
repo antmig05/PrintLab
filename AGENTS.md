@@ -7,7 +7,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 ## Stato Attuale
 
 - **Data di creazione**: 17 dicembre 2026
-- **Ultimo aggiornamento**: 23 dicembre 2026 (Fase 4 completata)
+- **Ultimo aggiornamento**: 24 dicembre 2026 (Fase 6 in corso)
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
@@ -21,7 +21,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 - **Fase 3 (Chain of Responsibility) completata**: Task 3.1, 3.2, 3.3, 3.4, 3.5, 3.6 chiusi
 - **Fase 4 (Observer) completata**: Task 4.1, 4.2, 4.3 chiusi
 - **Fase 5 (Facade + Service) completata**: Task 5.1 (`PrintLabFacade`), Task 5.2 (`FilamentoService`), Task 5.3 (`StampaService`) chiusi
-- **Fase 6 (Reflection LLM) in corso**: Task 6.1 (`DiagnosisRequest`, `DiagnosisResponse`, `NvidiaLlmClient`, `LlmClientException`) chiusi; Task 6.2 (`DiagnosisGenerator`) chiuso; Task 6.3, 6.4, 6.5 da implementare
+- **Fase 6 (Reflection LLM) in corso**: Task 6.1 (`DiagnosisRequest`, `DiagnosisResponse`, `NvidiaLlmClient`, `LlmClientException`) chiusi; Task 6.2 (`DiagnosisGenerator`) chiuso; Task 6.3 (`DiagnosisValidator`) chiuso; Task 6.4, 6.5 da implementare
 - **Prossima fase**: Fase 6 - completare Reflection LLM (task 6.3-6.5)
 
 ## Modello Dati (MODELLO_DATI.md)
@@ -173,8 +173,10 @@ Le entità JPA e i repository sono stati implementati in **Java puro senza Lombo
 - **Gson invece di Jackson**: Per la conversione JSON si usa **Google Gson** (`com.google.code.gson:gson:2.10.1`), non Jackson. I file che usano `ObjectMapper`/`JsonNode` sono stati migrati su `Gson`/`JsonParser`/`JsonObject`:
   - `PrintLabFacade.java` (lettura `initial-data.json`)
   - `NvidiaLlmClient.java` (serializzazione richiesta e parsing risposta API NVIDIA)
+  - `DiagnosisValidator.java` (parsing e validazione risposta JSON diagnosi)
   - Nessuna dipendenza Lombok
 - I tipi numerici per i pesi usano `BigDecimal`
+- `DiagnosisResponse` e `ParametriRaccomandati` usano annotation `@SerializedName` di Gson per mappare i campi JSON `snake_case` (es. `cause_possibili`, `temperatura_ugello`) sui campi Java `camelCase`
 
 ## Linee Guida per gli Agenti
 
@@ -237,6 +239,7 @@ PrintLab/
 │       │   │   ├── LlmClientException.java # Task 6.1 - eccezione dominio errori NVIDIA
 │       │   │   └── NvidiaLlmClient.java    # Task 6.1 - client HTTP Gson + RestTemplate verso API NVIDIA
 │       │   └── DiagnosisGenerator.java     # Task 6.2 - costruisce prompt e chiama NvidiaLlmClient
+│       │   └── DiagnosisValidator.java     # Task 6.3 - validatore/critico diagnosi LLM (schema + coerenza materiale)
 │       ├── model/
 │       │   ├── observable/
 │       │   │   └── FilamentoObservable.java   # Task 4.2 - Subject Observer
@@ -300,5 +303,6 @@ PrintLab/
 - **Task 5.1 completato**: `PrintLabFacade` in `com.printlab.facade` — interfaccia unificata per UI con metodi `inizializzaDatabase()`, `caricaFilamenti()`, `salvaStampa()`, `eliminaBobina()`, `cercaStampe()`, `getStatoSalute()`, `ottieniConsumoMateriale()`, `ottieniPercentualeFilamento()`
 - **Task 5.2 completato**: `FilamentoService` in `com.printlab.service` — CRUD filamenti con validazione nome univoco (RF-1, RF-8), soglia allarme default 100g (RB-4), eliminazione bloccata per stampe negli ultimi 30 giorni, calcolo percentuale utilizzo (RB-6); aggiunta query `countAssociazioniRecenti` a `StampaFilamentoRepository`
 - **Task 5.3 completato**: `StampaService` completato con metodi di lettura `trovaTutti()`, `trovaPerId()`, `cercaStampe()` con filtri RF-10 (nome, esito, materiale, date), `calcolaConsumoTotalePerStampa()` per il consumo totale per stampa
+- **Task 6.3 completato**: `DiagnosisValidator` in `com.printlab.llm` — validatore/critico della diagnosi LLM che verifica schema JSON completo, coerenza parametri (temperatura ugello/piatto) vs materiale (PLA vs ABS, ecc.) e range fisici plausibili; restituisce `DiagnosisValidationResult` con esito e lista errori per il ciclo reflection (Task 6.4)
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
