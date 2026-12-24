@@ -241,6 +241,48 @@ public class PrintLabFacade {
         return filamentoService.elimina(id);
     }
 
+    /**
+     * Crea una nuova bobina di filamento.
+     * <p>
+     * Applica validazione nome univoco (RF-1, RF-8) e soglia di allarme default 100g (RB-4).
+     *
+     * @param filamento filamento da creare (non {@code null}, id solitamente {@code null})
+     * @return il filamento creato con id assegnato
+     * @throws IllegalArgumentException se il nome non &egrave; univoco o i dati non sono validi (400)
+     */
+    @Transactional
+    public Filamento salvaFilamento(Filamento filamento) {
+        return filamentoService.salva(filamento);
+    }
+
+    /**
+     * Aggiorna una bobina di filamento esistente.
+     * <p>
+     * Applica validazione nome univoco (RF-1, RF-8).
+     *
+     * @param id        id della bobina da aggiornare (non {@code null})
+     * @param filamento filamento con i nuovi valori (non {@code null})
+     * @return il filamento aggiornato
+     * @throws IllegalArgumentException se il filamento non esiste (404) o il nome non &egrave; univoco (400)
+     */
+    @Transactional
+    public Filamento aggiornaFilamento(Long id, Filamento filamento) {
+        return filamentoService.aggiorna(id, filamento);
+    }
+
+    /**
+     * Restituisce una bobina di filamento per id.
+     *
+     * @param id id della bobina (non {@code null})
+     * @return il filamento trovato
+     * @throws IllegalArgumentException se il filamento non esiste (404)
+     */
+    @Transactional(readOnly = true)
+    public Filamento trovaFilamentoPerId(Long id) {
+        return filamentoService.trovaPerId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Filamento id " + id + " non trovato"));
+    }
+
     // ------------------------------------------------------------------
     // Stampe
     // ------------------------------------------------------------------
