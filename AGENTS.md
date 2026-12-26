@@ -33,6 +33,8 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 - **Fase 8 (Inizializzazione Auto) completata**: Task 8.1 chiuso
   - Task 8.1: `DatabaseInitializer` → `CommandLineRunner` all'avvio del servizio Spring Boot (popola solo se DB non esiste o è vuoto)
 - **Prossima fase**: Fase 9 - Interfaccia JavaFX (S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine, Navigazione)
+  - Task 9.1 completato: setup JavaFX (rimosso nbactions.xml, verifica mvn compile)
+  - Task 9.2 completato: schermata S1 – Panoramica Generale (primary.fxml + PrimaryController con PrintLabFacade, ListView filamenti, TableView stampe, colonna Diagnosi AI con RF-14, pulsante Inizializza DB, Nuova Stampa)
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -377,5 +379,9 @@ PrintLab/
 - **Task 7.1-7.7 completati**: 7 REST controller in `com.printlab.controller` che espongono tutti gli endpoint documentati in `docs/API.md`, delegando la logica a `PrintLabFacade` e `LlmDiagnosisService`; DTO `DiagnosisApiRequest` e `StampaCreazioneRequest` nel package `com.printlab.controller.dto`
 - **Task 8.1 completato**: `DatabaseInitializer` in `com.printlab.service` — implementa `CommandLineRunner` per l'inizializzazione automatica del DB all'avvio del servizio Spring Boot; delega a `PrintLabFacade.inizializzaDatabase()` (popola solo se DB non esiste o è vuoto, lascia invariato se ha dati)
 - **Task 9.1 completato**: setup JavaFX — rimosso `nbactions.xml` (file specifico NetBeans non necessario al build), verificata compilazione `mvn compile` nel modulo `app`
+- **Task 9.2 completato**: schermata S1 – Panoramica Generale coerente con `docs/SPEC.md` sezione 4:
+  - `primary.fxml` riscritto con layout S1 (pannello sinistro: titolo, sintesi, ListView bobine con indicatori colorati ROSSO/GIALLO/VERDE, controlli "Inizializza DB" e "Nuova Stampa"; centro: TableView storico stampe con nome/esito/peso totale — colonna "Materiale" rimossa perché `Stampa3D` non ha quel campo direttamente, il materiale è su `StampaFilamento`→`Filamento`; destra: colonna Diagnosi AI con ComboBox Problema Comune RF-14, pulsante "Genera diagnosi", TextArea output JSON, label stato)
+  - `PrimaryController.java` riscritto come controller JavaFX S1: integra `PrintLabFacade` per caricamento filamenti/stampe e inizializzazione DB manuale, `CtrlS1_Panoramica` per observer indicatori (RB-4), `HttpClient` per chiamata POST /api/diagnosis; rimosso riferimento inesistente a `Stampa3D.getMateriale()`
+  - `App.java` aggiornato con titolo applicazione e supporto iniezione `PrintLabFacade` esterno
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
