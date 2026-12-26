@@ -14,7 +14,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.PrimaryController">
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.S1Controller">
     <top>
         <HBox spacing="16.0" styleClass="top-bar">
             <padding>
@@ -35,6 +35,13 @@
                         </Label>
                     </children>
                 </VBox>
+                <HBox spacing="8.0" styleClass="navbar">
+                    <children>
+                        <Button fx:id="btnNavS1" text="S1 Panoramica" styleClass="accent"/>
+                        <Button fx:id="btnNavS2" text="S2 Stampe" onAction="#handleNavS2" styleClass="button-outlined"/>
+                        <Button fx:id="btnNavS3" text="S3 Bobine" onAction="#handleNavS3" styleClass="button-outlined"/>
+                    </children>
+                </HBox>
                 <Region HBox.hgrow="ALWAYS"/>
                 <HBox spacing="10.0">
                     <children>

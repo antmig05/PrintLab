@@ -393,5 +393,26 @@ PrintLab/
     - `PrimaryController.handleNuovaStampa()` aggiornato per passare il facade al controller di S2
     - Tema scuro rispettato (classi CSS: top-bar, card, card-title, card-subtitle, status-label, accent, button-outlined, esito-badge)
     - Nessuna modifica al modulo `service/`; vincoli FXML JavaFX 21 rispettati; nessun switch expression o pattern matching instanceof
+  - **Task 9.4 completato**: schermata S3 – Dettaglio Bobine con Filtri coerente con `docs/SPEC.md` sezione 4:
+    - `s3.fxml` riscritto con layout S3 (Top Bar, card sinistra filtri + tabella bobine, card centro form modifica + statistiche rapide)
+    - `S3Controller.java` creato: filtri live su nome/marca/materiale, tabella bobine con colonne Nome/Marca/Colore/Materiale/Peso Orig/Peso Res/Peso Cons/Azioni, context menu (tasto destro) per eliminazione (RF-9), form modifica bobina con salvataggio (RF-8), statistiche rapide (totale/residuo/sotto soglia), pulsante "Nuova Stampa da Bobina" che apre S2 pre-selezionando la bobina
+    - `S2Controller.selezionaFilamentoIniziale()` aggiunto per pre-selezione bobina da S3
+    - `App.setRootAndGetController()` già presente per passaggio facade tra schermate
+    - Tema scuro rispettato (classi CSS esistenti: top-bar, card, card-title, card-subtitle, status-label, accent, button-outlined)
+    - Nessuna modifica al modulo `service/`; vincoli FXML JavaFX 21 rispettati; nessun switch expression o pattern matching instanceof
+  - **Task 9.5 completato**: orchestrazione completa delle 3 schermate e rename file:
+    - Rinominati `primary.fxml` → `s1.fxml` e `PrimaryController.java` → `S1Controller.java`
+    - Rinominati `secondary.fxml` → `s2.fxml` e `SecondaryController.java` → `S2Controller.java`
+    - `App.java` riscritto per caricare `s1.fxml` come view principale e orchestrare il passaggio del `PrintLabFacade` tra tutte le schermate tramite `setRootAndGetController()`
+    - Tutti i controller aggiornati: S1 apre S2 (`setRootAndGetController("s2")`), S2 torna a S1 (`setRoot("s1")`), S3 torna a S1 (`setRoot("s1")`) e apre S2 con bobina pre-selezionata (`setRootAndGetController("s2")`)
+    - `PrintLabFacade` collegato a tutte e 3 le schermate (S1, S2, S3) tramite `setFacade()` per l'accesso ai dati backend
+    - Verifica compilazione `mvn clean compile` e avvio runtime OK senza eccezioni
+  - **Navbar di navigazione (completamento Task 9.5)**: aggiunta barra di navigazione nella Top Bar di tutte e tre le schermate con pulsanti "S1 Panoramica", "S2 Stampe", "S3 Bobine". Il pulsante della schermata attiva ha stile `accent`, gli altri `button-outlined`. Cliccando si cambia view passando il `PrintLabFacade` e, quando appropriato, ricaricando i dati o pre-selezionando la bobina.
+    - `s1.fxml`, `s2.fxml`, `s3.fxml`: aggiunti bottoni `btnNavS1`, `btnNavS2`, `btnNavS3` nella top bar con classe CSS `navbar`
+    - `S1Controller.java`: aggiunti `handleNavS2()`, `handleNavS3()`, campi `@FXML` per i bottoni nav, `caricaDati()` reso `public`
+    - `S2Controller.java`: aggiunti `handleNavS1()`, `handleNavS3()`, campi `@FXML` per i bottoni nav
+    - `S3Controller.java`: aggiunti `handleNavS1()`, `handleNavS2()`, campi `@FXML` per i bottoni nav
+    - `App.java`: `getController()` restituisce ora `Object` con controllo `instanceof S1Controller` per l'iniezione del facade
+    - `styles.css`: classe `.navbar` già ereditata dallo stile dei pulsanti esistenti (`accent`, `button-outlined`)
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.

@@ -60,7 +60,7 @@ import java.util.ResourceBundle;
  * @see CtrlS1_Panoramica
  * @see StatoIndicatore
  */
-public class PrimaryController implements Initializable {
+public class S1Controller implements Initializable {
 
     // ------------------------------------------------------------------
     // Componenti UI (injected da FXML)
@@ -92,6 +92,15 @@ public class PrimaryController implements Initializable {
 
     @FXML
     private Label labelStatoDiagnosi;
+
+    @FXML
+    private Button btnNavS1;
+
+    @FXML
+    private Button btnNavS2;
+
+    @FXML
+    private Button btnNavS3;
 
     @FXML
     private Button btnInizializzaDb;
@@ -264,7 +273,7 @@ public class PrimaryController implements Initializable {
     // Caricamento dati
     // ------------------------------------------------------------------
 
-    private void caricaDati() {
+    public void caricaDati() {
         if (facade == null) {
             return;
         }
@@ -324,7 +333,29 @@ public class PrimaryController implements Initializable {
      */
     @FXML
     private void handleNuovaStampa() throws IOException {
-        SecondaryController controller = App.setRootAndGetController("secondary");
+        S2Controller controller = App.setRootAndGetController("s2");
+        if (controller != null && facade != null) {
+            controller.setFacade(facade);
+        }
+    }
+
+    /**
+     * Naviga alla schermata S2 – Aggiungi Stampa / Visualizza Stampe.
+     */
+    @FXML
+    private void handleNavS2() throws IOException {
+        S2Controller controller = App.setRootAndGetController("s2");
+        if (controller != null && facade != null) {
+            controller.setFacade(facade);
+        }
+    }
+
+    /**
+     * Naviga alla schermata S3 – Dettaglio Bobine con Filtri.
+     */
+    @FXML
+    private void handleNavS3() throws IOException {
+        S3Controller controller = App.setRootAndGetController("s3");
         if (controller != null && facade != null) {
             controller.setFacade(facade);
         }

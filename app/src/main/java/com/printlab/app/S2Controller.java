@@ -44,11 +44,20 @@ import java.util.ResourceBundle;
  * @see PrintLabFacade
  * @see ValidationContext.FilamentoConsumo
  */
-public class SecondaryController implements Initializable {
+public class S2Controller implements Initializable {
 
     // ------------------------------------------------------------------
     // Componenti UI (injected da FXML)
     // ------------------------------------------------------------------
+
+    @FXML
+    private Button btnNavS1;
+
+    @FXML
+    private Button btnNavS2;
+
+    @FXML
+    private Button btnNavS3;
 
     @FXML
     private TextField fieldNomeStampa;
@@ -349,11 +358,54 @@ public class SecondaryController implements Initializable {
     }
 
     /**
+     * Naviga alla schermata S1 – Panoramica Generale.
+     */
+    @FXML
+    private void handleNavS1() throws IOException {
+        S1Controller controller = (S1Controller) App.setRootAndGetController("s1");
+        if (controller != null && facade != null) {
+            controller.setFacade(facade);
+            controller.caricaDati();
+        }
+    }
+
+    /**
+     * Naviga alla schermata S3 – Dettaglio Bobine con Filtri.
+     */
+    @FXML
+    private void handleNavS3() throws IOException {
+        S3Controller controller = App.setRootAndGetController("s3");
+        if (controller != null && facade != null) {
+            controller.setFacade(facade);
+        }
+    }
+
+    /**
      * Torna alla schermata S1 – Panoramica Generale.
      */
     @FXML
     private void handleTornaS1() throws IOException {
-        App.setRoot("primary");
+        handleNavS1();
+    }
+
+    /**
+     * Pre-seleziona una bobina specifica nella tabella delle bobine disponibili
+     * (chiamato da S3 quando si apre "Nuova Stampa da Bobina").
+     *
+     * @param filamento filamento da selezionare (non {@code null})
+     */
+    public void selezionaFilamentoIniziale(Filamento filamento) {
+        if (filamento == null) {
+            return;
+        }
+        for (BobinaRiga riga : righeBobine) {
+            if (riga.getFilamento().getId().equals(filamento.getId())) {
+                riga.setSelezionato(true);
+                tabellaBobineDisponibili.getSelectionModel().select(riga);
+                tabellaBobineDisponibili.scrollTo(riga);
+                break;
+            }
+        }
     }
 
     // ------------------------------------------------------------------

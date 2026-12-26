@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.ContextMenu?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.S3Controller">
+    <top>
+        <HBox spacing="16.0" styleClass="top-bar">
+            <padding>
+                <Insets top="12.0" right="20.0" bottom="12.0" left="20.0"/>
+            </padding>
+            <children>
+                <VBox spacing="4.0">
+                    <children>
+                        <Label text="PrintLab">
+                            <font>
+                                <Font size="18.0" />
+                            </font>
+                        </Label>
+                        <Label text="Dettaglio Bobine con Filtri">
+                            <font>
+                                <Font size="12.0" />
+                            </font>
+                        </Label>
+                    </children>
+                </VBox>
+                <HBox spacing="8.0" styleClass="navbar">
+                    <children>
+                        <Button fx:id="btnNavS1" text="S1 Panoramica" onAction="#handleNavS1" styleClass="button-outlined"/>
+                        <Button fx:id="btnNavS2" text="S2 Stampe" onAction="#handleNavS2" styleClass="button-outlined"/>
+                        <Button fx:id="btnNavS3" text="S3 Bobine" styleClass="accent"/>
+                    </children>
+                </HBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox spacing="10.0">
+                    <children>
+                        <Button fx:id="btnTornaS1" text="Torna a Panoramica" onAction="#handleTornaS1" styleClass="button-outlined"/>
+                        <Button fx:id="btnNuovaStampaDaBobina" text="Nuova Stampa da Bobina" onAction="#handleNuovaStampaDaBobina" styleClass="accent"/>
+                    </children>
+                </HBox>
+            </children>
+        </HBox>
+    </top>
+    <left>
+        <VBox spacing="12.0" styleClass="card">
+            <BorderPane.margin>
+                <Insets top="12.0" right="8.0" bottom="12.0" left="16.0"/>
+            </BorderPane.margin>
+            <padding>
+                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+            </padding>
+            <children>
+                <Label text="Filtri Bobine" styleClass="card-title"/>
+                <HBox spacing="8.0">
+                    <children>
+                        <TextField fx:id="fieldFiltroNome" promptText="Filtro per nome..."/>
+                        <TextField fx:id="fieldFiltroMarca" promptText="Filtro per marca..."/>
+                        <ComboBox fx:id="comboFiltroMateriale" promptText="Materiale"/>
+                    </children>
+                </HBox>
+                <HBox spacing="8.0">
+                    <children>
+                        <Button fx:id="btnApplicaFiltri" text="Applica Filtri" onAction="#handleApplicaFiltri" styleClass="accent"/>
+                        <Button fx:id="btnPulisciFiltri" text="Pulisci" onAction="#handlePulisciFiltri" styleClass="button-outlined"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="labelConteggioFiltro" text="" styleClass="status-label"/>
+                    </children>
+                </HBox>
+                <Label text="Elenco Bobine" styleClass="card-subtitle"/>
+                <TableView fx:id="tabellaBobine" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colBobineNome" text="Nome" prefWidth="140.0"/>
+                        <TableColumn fx:id="colBobineMarca" text="Marca" prefWidth="100.0"/>
+                        <TableColumn fx:id="colBobineColore" text="Colore" prefWidth="80.0"/>
+                        <TableColumn fx:id="colBobineMateriale" text="Materiale" prefWidth="80.0"/>
+                        <TableColumn fx:id="colBobinePesoOrig" text="Peso Orig (g)" prefWidth="90.0"/>
+                        <TableColumn fx:id="colBobinePesoRes" text="Peso Res (g)" prefWidth="90.0"/>
+                        <TableColumn fx:id="colBobinePesoCons" text="Peso Cons (g)" prefWidth="90.0"/>
+                        <TableColumn fx:id="colBobineAzioni" text="Azioni" prefWidth="90.0"/>
+                    </columns>
+                </TableView>
+            </children>
+        </VBox>
+    </left>
+    <center>
+        <VBox spacing="12.0" styleClass="card">
+            <BorderPane.margin>
+                <Insets top="12.0" right="16.0" bottom="12.0" left="8.0"/>
+            </BorderPane.margin>
+            <padding>
+                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+            </padding>
+            <children>
+                <Label text="Dettaglio e Modifica Bobina" styleClass="card-title"/>
+                <GridPane fx:id="gridModifica" hgap="8.0" vgap="8.0">
+                    <children>
+                        <Label text="Nome:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                        <TextField fx:id="fieldModNome" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                        <Label text="Marca:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                        <TextField fx:id="fieldModMarca" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                        <Label text="Colore:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                        <TextField fx:id="fieldModColore" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                        <Label text="Materiale:" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                        <ComboBox fx:id="comboModMateriale" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                        <Label text="Peso Originale (g):" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
+                        <TextField fx:id="fieldModPesoOrig" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                        <Label text="Peso Residuo (g):" GridPane.columnIndex="0" GridPane.rowIndex="5"/>
+                        <TextField fx:id="fieldModPesoRes" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+                        <Label text="Soglia Allarme (g):" GridPane.columnIndex="0" GridPane.rowIndex="6"/>
+                        <TextField fx:id="fieldModSoglia" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+                    </children>
+                    <padding>
+                        <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
+                    </padding>
+                </GridPane>
+                <HBox spacing="10.0">
+                    <children>
+                        <Button fx:id="btnSalvaModifiche" text="Salva Modifiche" onAction="#handleSalvaModifiche" styleClass="accent"/>
+                        <Button fx:id="btnEliminaBobina" text="Elimina Bobina" onAction="#handleEliminaBobina" styleClass="button-outlined"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="labelMessaggioDettaglio" text="" styleClass="status-label"/>
+                    </children>
+                </HBox>
+                <Label text="Statistiche Rapide" styleClass="card-title"/>
+                <HBox spacing="16.0">
+                    <children>
+                        <VBox spacing="4.0">
+                            <Label text="Totale Bobine" styleClass="card-subtitle"/>
+                            <Label fx:id="labelStatTotale" text="0" styleClass="status-label"/>
+                        </VBox>
+                        <VBox spacing="4.0">
+                            <Label text="Residuo Totale (g)" styleClass="card-subtitle"/>
+                            <Label fx:id="labelStatResiduo" text="0" styleClass="status-label"/>
+                        </VBox>
+                        <VBox spacing="4.0">
+                            <Label text="Sotto Soglia" styleClass="card-subtitle"/>
+                            <Label fx:id="labelStatSottoSoglia" text="0" styleClass="status-label"/>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+    </center>
+</BorderPane>
