@@ -15,68 +15,87 @@
 <?import javafx.scene.text.Font?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.PrimaryController">
-   <left>
-      <VBox spacing="10.0">
-         <children>
-            <Label text="PrintLab — Panoramica Generale">
-               <font>
-                  <Font size="18.0" />
-               </font>
-            </Label>
-            <Label text="Gestione bobine di filamento e tracciamento stampe 3D" wrapText="true" />
-
-            <Label text="Bobine (Filamenti)" />
-            <ListView fx:id="listFilamenti" VBox.vgrow="ALWAYS" />
-
-            <Label text="Controlli" />
-            <HBox spacing="8.0">
-               <children>
-                  <Button fx:id="btnInizializzaDb" text="Inizializza DB" onAction="#handleInizializzaDb" />
-                  <Button fx:id="btnNuovaStampa" text="Nuova Stampa" onAction="#handleNuovaStampa" />
-                  <Region HBox.hgrow="ALWAYS" />
-               </children>
-            </HBox>
-         </children>
-         <padding>
-            <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-         </padding>
-      </VBox>
-   </left>
-   <center>
-      <VBox spacing="10.0">
-         <children>
-            <Label text="Storico Stampe 3D" />
-            <TableView fx:id="tabellaStampe" VBox.vgrow="ALWAYS">
-               <columns>
-                  <TableColumn fx:id="colNome" text="Nome" prefWidth="200.0" />
-                  <TableColumn fx:id="colEsito" text="Esito" prefWidth="120.0" />
-                  <TableColumn fx:id="colPesoTotale" text="Peso Totale (g)" prefWidth="120.0" />
-               </columns>
-            </TableView>
-         </children>
-         <padding>
-            <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-         </padding>
-      </VBox>
-   </center>
-   <right>
-      <VBox spacing="10.0" maxWidth="340.0">
-         <children>
-            <Label text="Diagnosi AI">
-               <font>
-                  <Font size="16.0" />
-               </font>
-            </Label>
-            <Label text="Seleziona una stampa e un problema comune:" />
-            <ComboBox fx:id="comboProblemaComune" prefWidth="300.0" />
-            <Button fx:id="btnGeneraDiagnosi" text="Genera diagnosi" onAction="#handleGeneraDiagnosi" />
-            <Label text="Output diagnosi:" />
-            <TextArea fx:id="areaDiagnosi" wrapText="true" VBox.vgrow="ALWAYS" />
-            <Label fx:id="labelStatoDiagnosi" text="Pronto" />
-         </children>
-         <padding>
-            <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-         </padding>
-      </VBox>
-   </right>
+    <top>
+        <HBox spacing="16.0" styleClass="top-bar">
+            <padding>
+                <Insets top="12.0" right="20.0" bottom="12.0" left="20.0"/>
+            </padding>
+            <children>
+                <VBox spacing="4.0">
+                    <children>
+                        <Label text="PrintLab">
+                            <font>
+                                <Font size="18.0" />
+                            </font>
+                        </Label>
+                        <Label text="Gestione Filamenti e Stampe 3D">
+                            <font>
+                                <Font size="12.0" />
+                            </font>
+                        </Label>
+                    </children>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox spacing="10.0">
+                    <children>
+                        <Button fx:id="btnInizializzaDb" text="Inizializza DB" onAction="#handleInizializzaDb" styleClass="button-outlined"/>
+                        <Button fx:id="btnNuovaStampa" text="Nuova Stampa" onAction="#handleNuovaStampa" styleClass="accent"/>
+                    </children>
+                </HBox>
+            </children>
+        </HBox>
+    </top>
+    <left>
+        <VBox spacing="12.0" styleClass="card">
+            <BorderPane.margin>
+                <Insets top="12.0" right="8.0" bottom="12.0" left="16.0"/>
+            </BorderPane.margin>
+            <padding>
+                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+            </padding>
+            <children>
+                <Label text="Bobine" styleClass="card-title"/>
+                <ListView fx:id="listFilamenti" VBox.vgrow="ALWAYS"/>
+            </children>
+        </VBox>
+    </left>
+    <center>
+        <VBox spacing="12.0" styleClass="card">
+            <BorderPane.margin>
+                <Insets top="12.0" right="12.0" bottom="12.0" left="8.0"/>
+            </BorderPane.margin>
+            <padding>
+                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+            </padding>
+            <children>
+                <Label text="Storico Stampe 3D" styleClass="card-title"/>
+                <TableView fx:id="tabellaStampe" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colNome" text="Nome" prefWidth="220.0"/>
+                        <TableColumn fx:id="colEsito" text="Esito" prefWidth="130.0"/>
+                        <TableColumn fx:id="colPesoTotale" text="Peso Totale (g)" prefWidth="130.0"/>
+                    </columns>
+                </TableView>
+            </children>
+        </VBox>
+    </center>
+    <right>
+        <VBox spacing="12.0" styleClass="card" maxWidth="360.0">
+            <BorderPane.margin>
+                <Insets top="12.0" right="16.0" bottom="12.0" left="8.0"/>
+            </BorderPane.margin>
+            <padding>
+                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+            </padding>
+            <children>
+                <Label text="Diagnosi AI" styleClass="card-title"/>
+                <Label text="Seleziona una stampa e un problema comune:" styleClass="card-subtitle"/>
+                <ComboBox fx:id="comboProblemaComune" prefWidth="300.0"/>
+                <Button fx:id="btnGeneraDiagnosi" text="Genera diagnosi" onAction="#handleGeneraDiagnosi" styleClass="accent"/>
+                <Label text="Output diagnosi:" styleClass="card-subtitle"/>
+                <TextArea fx:id="areaDiagnosi" wrapText="true" editable="false" styleClass="area-diagnosi" VBox.vgrow="ALWAYS"/>
+                <Label fx:id="labelStatoDiagnosi" text="Pronto" styleClass="status-label"/>
+            </children>
+        </VBox>
+    </right>
 </BorderPane>
