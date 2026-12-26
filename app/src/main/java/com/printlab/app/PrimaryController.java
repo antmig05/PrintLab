@@ -319,11 +319,15 @@ public class PrimaryController implements Initializable {
     }
 
     /**
-     * Gestisce il pulsante "Nuova Stampa" e apre la schermata S2.
+     * Gestisce il pulsante "Nuova Stampa" e apre la schermata S2,
+     * passando il facade corrente al controller di S2.
      */
     @FXML
     private void handleNuovaStampa() throws IOException {
-        App.setRoot("secondary");
+        SecondaryController controller = App.setRootAndGetController("secondary");
+        if (controller != null && facade != null) {
+            controller.setFacade(facade);
+        }
     }
 
     /**

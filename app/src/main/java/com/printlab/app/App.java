@@ -57,6 +57,17 @@ public class App extends Application {
     }
 
     /**
+     * Cambia view e restituisce il controller caricato, per permettere
+     * l'iniezione di dipendenze (es. {@link PrintLabFacade}) tra schermate.
+     */
+    static <T> T setRootAndGetController(String fxml) throws IOException {
+        loader = new FXMLLoader(App.class.getResource(fxml + ".fxml"));
+        Parent root = loader.load();
+        scene.setRoot(root);
+        return loader.getController();
+    }
+
+    /**
      * Restituisce il controller della view attualmente caricata.
      */
     public static PrimaryController getController() {

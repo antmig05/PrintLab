@@ -386,5 +386,12 @@ PrintLab/
   - `PrimaryController.java`: ListView filamenti con pallino colorato (ROSSO/GIALLO/VERDE), nome in grassetto, marca/materiale secondario, ProgressBar sottile per residuo (`pesoResiduo / pesoOriginale`) e testo "Xg / Yg"; TableView colonna esito come badge/pill arrotondato (verde SUCCESSO, rosso FALLIMENTO, arancione altri difetti); nessun uso di switch expression o pattern matching instanceof
   - `styles.css` (nuovo): colori dark theme, badge esito, progress bar colorate, area diagnosi monospace, pulsante outlined
   - Nessuna modifica al modulo `service/`; tutti gli `fx:id` e handler `onAction` mantenuti invariati
+  - **Task 9.3 completato**: schermata S2 – Aggiungi Stampa / Visualizza Stampe coerente con `docs/SPEC.md` sezione 4:
+    - `secondary.fxml` riscritto con layout S2 (Top Bar, card sinistra form registrazione stampa, card centro storico stampe)
+    - `SecondaryController.java` riscritto: caricamento filamenti disponibili con checkbox + campo peso consumato per ciascuna, ComboBox esito (EsitoStampa), pulsante "Salva Stampa" che invoca `PrintLabFacade.salvaStampa()` con validazione RB-1/RB-2/RB-3, tabella storico stampe con colonne Nome/Bobine usate/Peso totale/Esito/Residuo bobine, pulsante "Torna a Panoramica"
+    - `App.java`: aggiunto `setRootAndGetController()` per passaggio `PrintLabFacade` tra schermate
+    - `PrimaryController.handleNuovaStampa()` aggiornato per passare il facade al controller di S2
+    - Tema scuro rispettato (classi CSS: top-bar, card, card-title, card-subtitle, status-label, accent, button-outlined, esito-badge)
+    - Nessuna modifica al modulo `service/`; vincoli FXML JavaFX 21 rispettati; nessun switch expression o pattern matching instanceof
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
