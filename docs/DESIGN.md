@@ -104,10 +104,12 @@ Il pattern Facade è stato scelto per far interagire tutte le UI delle 3 interfa
 
 ```mermaid
 flowchart TD
-    S1["CtrlS1: Panoramica"] --> Facade["PrintLabFacade"]
-    S2["CtrlS2: Aggiungi / Visualizza Stampe"] --> Facade
-    S3["CtrlS3: Dettaglio Bobine"] --> Facade
-    Facade --> Backend["Service Layer + Spring Boot"]
+    S1["S1Controller: Panoramica"] --> Client["PrintLabClient (Client Facade HTTP)"]
+    S2["S2Controller: Stampe"] --> Client
+    S3["S3Controller: Dettaglio Bobine"] --> Client
+    Client -- "REST API (HTTP/JSON)" --> Rest["REST Controllers Spring Boot"]
+    Rest --> Facade["PrintLabFacade (Backend Facade)"]
+    Facade --> Backend["Service Layer + ValidationChain + Repository"]
 ```
 
 ### Metodi del Facade
@@ -123,16 +125,18 @@ flowchart TD
 | `ottieniPercentualeFilamento(id)` | Endpoint RB-6 `GET /filamenti/{id}/percentuale` |
 
 ### Flusso di Esempio (Salvataggio Stampa)
-1. CtrlS2 utente compila form e clicca "Salva Stampa"
-2. CtrlS2 invoca `facade.salvaStampa(nome, selezioneBobine, pesi, esito)`
-3. `PrintLabFacade` coordina: controllo disponibilità filamento tramite ValidationChain, salvataggio entità Stampa3D, creazione record StampaFilamento, aggiornamento automatico `peso_residuo` delle bobine (RB-1), refresh osservatori Observer per aggiornamento UI
-4. Facade restituisce risultato (successo/errore)
-5. CtrlS2 aggiorna la vista e mostra messaggio di conferma o errore
+1. Su S2 l'utente compila il form e clicca "Salva Stampa"
+2. `S2Controller` invoca in modo asincrono (`EsecutoreAsincrono`) `PrintLabClient.creaStampa(...)`, che esegue `POST /stampe`
+3. `StampaController` delega a `PrintLabFacade.salvaStampa(...)`, che coordina: validazione tramite `ValidationChain` (RB-2, RB-3), salvataggio `Stampa3D` e `StampaFilamento`, aggiornamento automatico `peso_residuo` (RB-1) e notifica allarme (RB-4)
+4. Il backend restituisce la stampa creata (`200 OK`) oppure l'errore specifico (`409` / `422`)
+5. `S2Controller` ricarica i dati aggiornati tramite `PrintLabClient`, aggiorna gli indicatori Observer UI e mostra conferma o errore
 
 ### Classi di Implementazione
 | Classe | Ruolo | Package |
 |--------|-------|---------|
-| `PrintLabFacade` | Facade principale: interfaccia unificata per tutti i controller UI | `com.printlab.facade` |
+| `PrintLabClient` | Client Facade (HTTP/Gson): interfaccia unificata per i 3 controller JavaFX verso le API REST | `com.printlab.app` |
+| `EsecutoreAsincrono` | Utility JavaFX (`Task`): esegue le chiamate di `PrintLabClient` fuori dal thread UI | `com.printlab.app` |
+| `PrintLabFacade` | Backend Facade: interfaccia unificata per tutti i REST controller Spring Boot | `com.printlab.facade` |
 | `FilamentoService` | Service: logica business filamenti (CRUD, inizializzazione, query) | `com.printlab.service` |
 | `StampaService` | Service: logica business stampe (CRUD, filtri, validazione, diagnostica) | `com.printlab.service` |
 | `FilamentoRepository` | Repository: accesso dati JPA per entità Filamento | `com.printlab.repository` |
@@ -203,8 +207,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    UI["Interfacce Utente JavaFX (S1, S2, S3)"] --> Controller["Controller JavaFX (Observer)"]
-    Controller --> Facade["PrintLabFacade"]
+    UI["Interfacce Utente JavaFX (S1, S2, S3)"] --> Controller["Controller JavaFX + Observer UI"]
+    Controller --> Client["PrintLabClient (Client Facade HTTP)"]
+    Client -- "REST API" --> Facade["PrintLabFacade (Backend Facade)"]
     Facade --> Servizi["Servizi Spring Boot (Chain of Responsibility + Reflection LLM)"]
     Servizi --> Modello["Modello Dati (MySQL)"]
 ```
