@@ -422,5 +422,11 @@ PrintLab/
     - `App.java`: rimosso `PrintLabFacadeHolder` e logica di iniezione facade; navigazione tra `s1`/`s2`/`s3` tramite `setRoot()` / `setRootAndGetController()`
     - `S1Controller.java`, `S2Controller.java`, `S3Controller.java`: sostituito `PrintLabFacade facade` con `PrintLabClient client`; `initialize()` chiama sempre `caricaDati()` via `EsecutoreAsincrono`; tutte le operazioni utente usano `EsecutoreAsincrono` + `client` con gestione errori `400`/`409`/`422`; rimossi `setFacade()` e controlli `facade == null`
     - Nessuna modifica al modulo `service/`; FXML e `styles.css` non modificati; tutti gli `fx:id` e `onAction` mantenuti intatti; nessun `switch` expression né `instanceof` pattern matching
+  - **Pulizia bottoni e centratura navbar (completamento Task 9.5)**:
+    - `s1.fxml`: rimosso bottone "Nuova Stampa" (`btnNuovaStampa`) e relativo handler `handleNuovaStampa()`; navbar centrata con `Region` su entrambi i lati
+    - `s2.fxml`: rimosso bottone "Torna a Panoramica" (`btnTornaS1`) e relativo handler `handleTornaS1()`; navbar centrata
+    - `s3.fxml`: rimossi bottoni "Torna a Panoramica" (`btnTornaS1`) e "Nuova Stampa da Bobina" (`btnNuovaStampaDaBobina`) con relativi handler; navbar centrata
+    - Navbar ora centrata orizzontalmente nella Top Bar di tutte e tre le schermate grazie a due `Region HBox.hgrow="ALWAYS"` che la incorniciano
+    - `mvn clean compile` → BUILD SUCCESS
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.

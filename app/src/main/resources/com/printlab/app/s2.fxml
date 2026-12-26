@@ -34,6 +34,7 @@
                         </Label>
                     </children>
                 </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
                 <HBox spacing="8.0" styleClass="navbar">
                     <children>
                         <Button fx:id="btnNavS1" text="S1 Panoramica" onAction="#handleNavS1" styleClass="button-outlined"/>
@@ -42,11 +43,6 @@
                     </children>
                 </HBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <HBox spacing="10.0">
-                    <children>
-                        <Button fx:id="btnTornaS1" text="Torna a Panoramica" onAction="#handleTornaS1" styleClass="button-outlined"/>
-                    </children>
-                </HBox>
             </children>
         </HBox>
     </top>

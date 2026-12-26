@@ -102,9 +102,6 @@ public class S1Controller implements Initializable {
     @FXML
     private Button btnInizializzaDb;
 
-    @FXML
-    private Button btnNuovaStampa;
-
     // ------------------------------------------------------------------
     // Dipendenze
     // ------------------------------------------------------------------
@@ -331,14 +328,6 @@ public class S1Controller implements Initializable {
                 areaDiagnosi.appendText("[Inizializza DB] Errore: " + errore + "\n");
             }
         });
-    }
-
-    /**
-     * Apre la schermata S2 – Aggiungi Stampa / Visualizza Stampe.
-     */
-    @FXML
-    private void handleNuovaStampa() throws IOException {
-        App.setRoot("s2");
     }
 
     /**

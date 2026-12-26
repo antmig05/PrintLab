@@ -35,6 +35,7 @@
                         </Label>
                     </children>
                 </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
                 <HBox spacing="8.0" styleClass="navbar">
                     <children>
                         <Button fx:id="btnNavS1" text="S1 Panoramica" styleClass="accent"/>
@@ -43,12 +44,7 @@
                     </children>
                 </HBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <HBox spacing="10.0">
-                    <children>
-                        <Button fx:id="btnInizializzaDb" text="Inizializza DB" onAction="#handleInizializzaDb" styleClass="button-outlined"/>
-                        <Button fx:id="btnNuovaStampa" text="Nuova Stampa" onAction="#handleNuovaStampa" styleClass="accent"/>
-                    </children>
-                </HBox>
+                <Button fx:id="btnInizializzaDb" text="Inizializza DB" onAction="#handleInizializzaDb" styleClass="button-outlined"/>
             </children>
         </HBox>
     </top>

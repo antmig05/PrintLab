@@ -141,12 +141,6 @@ public class S3Controller implements Initializable {
     private Button btnNavS3;
 
     @FXML
-    private Button btnTornaS1;
-
-    @FXML
-    private Button btnNuovaStampaDaBobina;
-
-    @FXML
     private Label labelStatTotale;
 
     @FXML
@@ -222,7 +216,6 @@ public class S3Controller implements Initializable {
         tabellaBobine.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             rigaSelezionata = newVal;
             btnEliminaBobina.setDisable(newVal == null);
-            btnNuovaStampaDaBobina.setDisable(newVal == null);
             if (newVal != null) {
                 caricaFormModifica(newVal.getFilamento());
             } else {
@@ -515,28 +508,6 @@ public class S3Controller implements Initializable {
     private void handleNavS2() throws IOException {
         S2Controller controller = App.setRootAndGetController("s2");
         if (controller != null && rigaSelezionata != null) {
-            controller.selezionaFilamentoIniziale(rigaSelezionata.getFilamento());
-        }
-    }
-
-    /**
-     * Torna alla schermata S1 – Panoramica Generale.
-     */
-    @FXML
-    private void handleTornaS1() throws IOException {
-        handleNavS1();
-    }
-
-    /**
-     * Apre la schermata S2 – Nuova Stampa partendo dalla bobina selezionata.
-     */
-    @FXML
-    private void handleNuovaStampaDaBobina() throws IOException {
-        if (rigaSelezionata == null) {
-            return;
-        }
-        S2Controller controller = App.setRootAndGetController("s2");
-        if (controller != null) {
             controller.selezionaFilamentoIniziale(rigaSelezionata.getFilamento());
         }
     }

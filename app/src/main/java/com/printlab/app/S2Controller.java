@@ -351,14 +351,6 @@ public class S2Controller implements Initializable {
     }
 
     /**
-     * Torna alla schermata S1 – Panoramica Generale.
-     */
-    @FXML
-    private void handleTornaS1() throws IOException {
-        handleNavS1();
-    }
-
-    /**
      * Pre-seleziona una bobina specifica nella tabella delle bobine disponibili
      * (chiamato da S3 quando si apre "Nuova Stampa da Bobina").
      *
