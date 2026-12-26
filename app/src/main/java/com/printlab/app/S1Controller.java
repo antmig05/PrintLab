@@ -1,6 +1,5 @@
 package com.printlab.app;
 
-import com.printlab.facade.PrintLabFacade;
 import com.printlab.model.Filamento;
 import com.printlab.model.Stampa3D;
 import com.printlab.model.enums.ProblemaComune;
@@ -8,10 +7,6 @@ import com.printlab.ui.controller.CtrlS1_Panoramica;
 import com.printlab.ui.controller.StatoIndicatore;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 import javafx.application.Platform;
@@ -42,21 +37,23 @@ import java.util.ResourceBundle;
  * <p>
  * Layout coerente con {@code docs/SPEC.md} (sezione 4):
  * <ul>
- *   <li><b>Top Bar</b>: titolo "PrintLab", sottotitolo, pulsanti "Inizializza DB" e "Nuova Stampa".</li>
- *   <li><b>Card sinistra</b>: elenco bobine (ListView) con pallino colorato per stato indicatore,
- *       nome in grassetto, marca/materiale secondario, progress bar sottile per residuo filamento
- *       e testo "Xg / Yg".</li>
- *   <li><b>Card centro</b>: storico stampe 3D (TableView) con colonna esito resa come badge/pill
- *       arrotondata (verde SUCCESSO, rosso FALLIMENTO, arancione altri difetti).</li>
- *   <li><b>Card destra</b>: colonna Diagnosi AI con menu a tendina "Problema comune" (RF‑14),
- *       pulsante "Genera diagnosi", area output JSON monospace e messaggio di stato.</li>
+ *   <li><b>Top Bar</b>: titolo "PrintLab", sottotitolo, navbar di navigazione,
+ *       pulsanti "Inizializza DB" e "Nuova Stampa".</li>
+ *   <li><b>Card sinistra</b>: elenco bobine (ListView) con pallino colorato per
+ *       stato indicatore, nome in grassetto, marca/materiale secondario,
+ *       progress bar sottile per residuo filamento e testo "Xg / Yg".</li>
+ *   <li><b>Card centro</b>: storico stampe 3D (TableView) con colonna esito
+ *       resa come badge/pill arrotondata.</li>
+ *   <li><b>Card destra</b>: colonna Diagnosi AI con menu a tendina
+ *       "Problema comune" (RF‑14), pulsante "Genera diagnosi", area output
+ *       JSON monospace e messaggio di stato.</li>
  * </ul>
  * <p>
- * Il controller delega l'accesso ai dati a {@link PrintLabFacade} e usa
- * {@link CtrlS1_Panoramica} per gli indicatori visivi (Observer pattern, RB‑4).
- * La diagnosi LLM viene richiesta tramite chiamata HTTP a {@code POST /api/diagnosis}.
+ * Il controller comunica con il backend tramite {@link PrintLabClient} e
+ * {@link EsecutoreAsincrono} (pattern client-server REST puro).
  *
- * @see PrintLabFacade
+ * @see PrintLabClient
+ * @see EsecutoreAsincrono
  * @see CtrlS1_Panoramica
  * @see StatoIndicatore
  */
@@ -112,27 +109,9 @@ public class S1Controller implements Initializable {
     // Dipendenze
     // ------------------------------------------------------------------
 
-    private PrintLabFacade facade;
+    private final PrintLabClient client = new PrintLabClient();
     private final CtrlS1_Panoramica ctrlS1 = new CtrlS1_Panoramica();
-    private final HttpClient httpClient = HttpClient.newHttpClient();
     private StampaRiepilogo stampaSelezionata;
-
-    /**
-     * Imposta il facade backend. Può essere invocato da {@link App} dopo aver
-     * inizializzato il contesto Spring. Se {@code null}, la schermata mostra
-     * dati placeholder e le operazioni di scrittura sono disabilitate.
-     *
-     * @param facade facade backend (può essere {@code null} in assenza di Spring context)
-     */
-    public void setFacade(PrintLabFacade facade) {
-        this.facade = facade;
-        btnInizializzaDb.setDisable(facade == null);
-        btnNuovaStampa.setDisable(facade == null);
-        btnGeneraDiagnosi.setDisable(facade == null);
-        if (facade != null) {
-            caricaDati();
-        }
-    }
 
     // ------------------------------------------------------------------
     // Inizializzazione
@@ -256,17 +235,15 @@ public class S1Controller implements Initializable {
         // Selezione stampa nella tabella
         tabellaStampe.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             stampaSelezionata = newVal;
-            btnGeneraDiagnosi.setDisable(newVal == null || facade == null);
+            btnGeneraDiagnosi.setDisable(newVal == null);
         });
 
         // Popola ComboBox Problema Comune (RF‑14)
         comboProblemaComune.setItems(FXCollections.observableList(List.of(ProblemaComune.values())));
         comboProblemaComune.getSelectionModel().selectFirst();
 
-        // Se il facade è già impostato, carica i dati
-        if (facade != null) {
-            caricaDati();
-        }
+        // Carica i dati dal backend appena si apre la schermata
+        caricaDati();
     }
 
     // ------------------------------------------------------------------
@@ -274,32 +251,54 @@ public class S1Controller implements Initializable {
     // ------------------------------------------------------------------
 
     public void caricaDati() {
-        if (facade == null) {
-            return;
-        }
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<Filamento>>() {
+            @Override
+            public List<Filamento> call() throws Exception {
+                return client.getFilamenti();
+            }
+        }, new java.util.function.Consumer<List<Filamento>>() {
+            @Override
+            public void accept(List<Filamento> filamenti) {
+                listFilamenti.setItems(FXCollections.observableArrayList(filamenti));
 
-        // Filamenti
-        List<Filamento> filamenti = facade.caricaFilamenti();
-        listFilamenti.setItems(FXCollections.observableArrayList(filamenti));
+                // Aggiorna indicatori S1
+                for (Filamento f : filamenti) {
+                    ctrlS1.aggiornaFilamento(f);
+                }
 
-        // Aggiorna indicatori S1
-        for (Filamento f : filamenti) {
-            ctrlS1.aggiornaFilamento(f);
-        }
-
-        // Stampe
-        List<Stampa3D> stampe = facade.trovaTuttiStampe();
-        FXCollections.observableArrayList();
-        javafx.collections.ObservableList<StampaRiepilogo> stampeRiepilogo = FXCollections.observableArrayList();
-        for (Stampa3D s : stampe) {
-            stampeRiepilogo.add(new StampaRiepilogo(
-                s.getId(),
-                s.getNome(),
-                s.getEsito() != null ? s.getEsito().name() : "-",
-                s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0"
-            ));
-        }
-        tabellaStampe.setItems(stampeRiepilogo);
+                // Carica anche le stampe
+                EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<Stampa3D>>() {
+                    @Override
+                    public List<Stampa3D> call() throws Exception {
+                        return client.getStampe();
+                    }
+                }, new java.util.function.Consumer<List<Stampa3D>>() {
+                    @Override
+                    public void accept(List<Stampa3D> stampe) {
+                        javafx.collections.ObservableList<StampaRiepilogo> stampeRiepilogo = FXCollections.observableArrayList();
+                        for (Stampa3D s : stampe) {
+                            stampeRiepilogo.add(new StampaRiepilogo(
+                                s.getId(),
+                                s.getNome(),
+                                s.getEsito() != null ? s.getEsito().name() : "-",
+                                s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0"
+                            ));
+                        }
+                        tabellaStampe.setItems(stampeRiepilogo);
+                    }
+                }, new java.util.function.Consumer<String>() {
+                    @Override
+                    public void accept(String errore) {
+                        labelStatoDiagnosi.setText("Errore caricamento stampe: " + errore);
+                    }
+                });
+            }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String errore) {
+                labelStatoDiagnosi.setText("Errore caricamento filamenti: " + errore);
+            }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -312,31 +311,34 @@ public class S1Controller implements Initializable {
      */
     @FXML
     private void handleInizializzaDb() {
-        if (facade == null) {
-            return;
-        }
-        try {
-            Map<String, Integer> result = facade.inizializzaDatabaseManuale();
-            areaDiagnosi.appendText("[Inizializza DB] Completato: " +
-                result.get("bobine") + " bobine, " + result.get("stampe") + " stampe.\n");
-            labelStatoDiagnosi.setText("Database inizializzato");
-            caricaDati(); // ricarica i dati dopo il reset
-        } catch (Exception e) {
-            labelStatoDiagnosi.setText("Errore inizializzazione: " + e.getMessage());
-            areaDiagnosi.appendText("[Inizializza DB] Errore: " + e.getMessage() + "\n");
-        }
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<Map<String, Integer>>() {
+            @Override
+            public Map<String, Integer> call() throws Exception {
+                return client.inizializzaDb();
+            }
+        }, new java.util.function.Consumer<Map<String, Integer>>() {
+            @Override
+            public void accept(Map<String, Integer> result) {
+                areaDiagnosi.appendText("[Inizializza DB] Completato: " +
+                    result.get("bobine") + " bobine, " + result.get("stampe") + " stampe.\n");
+                labelStatoDiagnosi.setText("Database inizializzato");
+                caricaDati(); // ricarica i dati dopo il reset
+            }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String errore) {
+                labelStatoDiagnosi.setText("Errore inizializzazione: " + errore);
+                areaDiagnosi.appendText("[Inizializza DB] Errore: " + errore + "\n");
+            }
+        });
     }
 
     /**
-     * Gestisce il pulsante "Nuova Stampa" e apre la schermata S2,
-     * passando il facade corrente al controller di S2.
+     * Apre la schermata S2 – Aggiungi Stampa / Visualizza Stampe.
      */
     @FXML
     private void handleNuovaStampa() throws IOException {
-        S2Controller controller = App.setRootAndGetController("s2");
-        if (controller != null && facade != null) {
-            controller.setFacade(facade);
-        }
+        App.setRoot("s2");
     }
 
     /**
@@ -344,10 +346,7 @@ public class S1Controller implements Initializable {
      */
     @FXML
     private void handleNavS2() throws IOException {
-        S2Controller controller = App.setRootAndGetController("s2");
-        if (controller != null && facade != null) {
-            controller.setFacade(facade);
-        }
+        App.setRoot("s2");
     }
 
     /**
@@ -355,10 +354,7 @@ public class S1Controller implements Initializable {
      */
     @FXML
     private void handleNavS3() throws IOException {
-        S3Controller controller = App.setRootAndGetController("s3");
-        if (controller != null && facade != null) {
-            controller.setFacade(facade);
-        }
+        App.setRoot("s3");
     }
 
     /**
@@ -367,7 +363,7 @@ public class S1Controller implements Initializable {
      */
     @FXML
     private void handleGeneraDiagnosi() {
-        if (stampaSelezionata == null || facade == null) {
+        if (stampaSelezionata == null) {
             labelStatoDiagnosi.setText("Seleziona una stampa");
             return;
         }
@@ -381,33 +377,41 @@ public class S1Controller implements Initializable {
         labelStatoDiagnosi.setText("Generando diagnosi...");
         areaDiagnosi.clear();
 
-        // Costruisce JSON richiesta: {"id_stampa": N, "problema_comune": "Warping"}
-        String jsonBody = "{\"id_stampa\": " + stampaSelezionata.id +
-            ", \"problema_comune\": \"" + problema.name() + "\"}";
+        final long idStampa = stampaSelezionata.getId();
+        final ProblemaComune problemaFinale = problema;
 
-        HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create("http://localhost:8080/api/diagnosis"))
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-            .timeout(java.time.Duration.ofSeconds(30))
-            .build();
-
-        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-            .thenApply(HttpResponse::body)
-            .thenAcceptAsync(responseBody -> {
-                Platform.runLater(() -> {
-                    areaDiagnosi.setText(responseBody);
-                    labelStatoDiagnosi.setText("Diagnosi ricevuta");
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<String>() {
+            @Override
+            public String call() throws Exception {
+                return client.generaDiagnosi(idStampa, problemaFinale);
+            }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String responseBody) {
+                Platform.runLater(new java.lang.Runnable() {
+                    @Override
+                    public void run() {
+                        areaDiagnosi.setText(responseBody);
+                        labelStatoDiagnosi.setText("Diagnosi ricevuta");
+                    }
                 });
-            })
-            .exceptionallyAsync(ex -> {
-                Platform.runLater(() -> {
-                    String errore = "Impossibile contattare il servizio di diagnosi, riprova più tardi.";
-                    areaDiagnosi.setText(errore);
-                    labelStatoDiagnosi.setText("Errore API");
+            }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String errore) {
+                Platform.runLater(new java.lang.Runnable() {
+                    @Override
+                    public void run() {
+                        String messaggio = "Impossibile contattare il servizio di diagnosi, riprova più tardi.";
+                        if (errore != null && !errore.isEmpty()) {
+                            messaggio = errore;
+                        }
+                        areaDiagnosi.setText(messaggio);
+                        labelStatoDiagnosi.setText("Errore API");
+                    }
                 });
-                return null;
-            });
+            }
+        });
     }
 
     // ------------------------------------------------------------------

@@ -414,5 +414,13 @@ PrintLab/
     - `S3Controller.java`: aggiunti `handleNavS1()`, `handleNavS2()`, campi `@FXML` per i bottoni nav
     - `App.java`: `getController()` restituisce ora `Object` con controllo `instanceof S1Controller` per l'iniezione del facade
     - `styles.css`: classe `.navbar` già ereditata dallo stile dei pulsanti esistenti (`accent`, `button-outlined`)
+  - **Refactoring client-server REST (Task 9.5 completato - comunicazione app↔service)**:
+    - `app/pom.xml`: aggiunta dipendenza `com.google.code.gson:gson:2.10.1`
+    - `ServizioException.java` (nuovo): eccezione checked con `statusCode` e `message` estratto dal campo JSON `"errore"`
+    - `EsecutoreAsincrono.java` (nuovo): utility con `esegui(Callable, Consumer, Consumer)` su thread daemon, callback sul JavaFX Application Thread
+    - `PrintLabClient.java` (nuovo): unico punto di accesso REST con `INDIRIZZO_SERVIZIO`, `HttpClient` (10s default, 30s diagnosi), `Gson` con 4 adapter (LocalDateTime, EsitoStampa, ProblemaComune, Materiale). Espone: `getFilamenti`, `getFilamento`, `creaFilamento`, `aggiornaFilamento`, `eliminaFilamento`, `getStampe`, `cercaStampe`, `creaStampa`, `inizializzaDb`, `generaDiagnosi`. Gestione errori centralizzata con `ServizioException`.
+    - `App.java`: rimosso `PrintLabFacadeHolder` e logica di iniezione facade; navigazione tra `s1`/`s2`/`s3` tramite `setRoot()` / `setRootAndGetController()`
+    - `S1Controller.java`, `S2Controller.java`, `S3Controller.java`: sostituito `PrintLabFacade facade` con `PrintLabClient client`; `initialize()` chiama sempre `caricaDati()` via `EsecutoreAsincrono`; tutte le operazioni utente usano `EsecutoreAsincrono` + `client` con gestione errori `400`/`409`/`422`; rimossi `setFacade()` e controlli `facade == null`
+    - Nessuna modifica al modulo `service/`; FXML e `styles.css` non modificati; tutti gli `fx:id` e `onAction` mantenuti intatti; nessun `switch` expression né `instanceof` pattern matching
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.

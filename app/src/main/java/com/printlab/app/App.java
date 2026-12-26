@@ -1,7 +1,6 @@
 package com.printlab.app;
 
 import atlantafx.base.theme.PrimerDark;
-import com.printlab.facade.PrintLabFacade;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -17,10 +16,11 @@ import java.io.IOException;
  * come view principale, attiva il tema scuro {@link PrimerDark} di AtlantaFX
  * e applica il foglio di stile custom {@code styles.css}.
  * <p>
- * Se disponibile, inietta il {@link PrintLabFacade} nel controller di S1
- * per collegare l'interfaccia al backend Spring Boot.
+ * Ogni controller crea autonomamente la propria istanza di
+ * {@link PrintLabClient} per comunicare con il backend Spring Boot tramite
+ * chiamate REST (pattern client-server puro).
  *
- * @see PrintLabFacade
+ * @see PrintLabClient
  * @see S1Controller
  */
 public class App extends Application {
@@ -45,13 +45,6 @@ public class App extends Application {
         stage.setMinWidth(960);
         stage.setMinHeight(600);
         stage.show();
-
-        // Collega il facade al controller di S1 se è stato impostato esternamente
-        // (es. da un contesto Spring avviato separatamente).
-        Object ctrl = getController();
-        if (ctrl instanceof S1Controller && PrintLabFacadeHolder.FACADE != null) {
-            ((S1Controller) ctrl).setFacade(PrintLabFacadeHolder.FACADE);
-        }
     }
 
     /**
@@ -67,7 +60,7 @@ public class App extends Application {
 
     /**
      * Cambia view e restituisce il controller caricato, per permettere
-     * l'iniezione di dipendenze (es. {@link PrintLabFacade}) tra schermate.
+     * l'iniezione di dipendenze tra schermate (es. pre-selezione bobina).
      *
      * @param fxml nome del file FXML senza estensione (es. "s1", "s2", "s3")
      * @param <T>  tipo del controller
@@ -81,27 +74,7 @@ public class App extends Application {
         return loader.getController();
     }
 
-    /**
-     * Restituisce il controller della view attualmente caricata.
-     *
-     * @return controller della view attiva, o {@code null} se nessuna view è caricata
-     */
-    public static Object getController() {
-        if (loader != null) {
-            return loader.getController();
-        }
-        return null;
-    }
-
     public static void main(String[] args) {
         launch();
-    }
-
-    /**
-     * Holder opzionale per il {@link PrintLabFacade} proveniente dal backend Spring.
-     * Può essere popolato da un contesto Spring esterno prima del lancio della UI.
-     */
-    public static final class PrintLabFacadeHolder {
-        public static PrintLabFacade FACADE;
     }
 }

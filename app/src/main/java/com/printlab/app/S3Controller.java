@@ -1,6 +1,5 @@
 package com.printlab.app;
 
-import com.printlab.facade.PrintLabFacade;
 import com.printlab.model.Filamento;
 import com.printlab.model.enums.Materiale;
 import com.printlab.ui.controller.StatoIndicatore;
@@ -41,10 +40,11 @@ import java.util.ResourceBundle;
  *       ed "Elimina Bobina", oltre a statistiche rapide (totale bobine, residuo totale, sotto soglia).</li>
  * </ul>
  * <p>
- * Il controller delega l'accesso ai dati a {@link PrintLabFacade} e supporta
- * l'eliminazione con convalida delle stampe recenti (RF-9, 30 giorni).
+ * Il controller comunica con il backend tramite {@link PrintLabClient} e
+ * {@link EsecutoreAsincrono} (pattern client-server REST puro).
  *
- * @see PrintLabFacade
+ * @see PrintLabClient
+ * @see EsecutoreAsincrono
  * @see StatoIndicatore
  */
 public class S3Controller implements Initializable {
@@ -159,31 +159,13 @@ public class S3Controller implements Initializable {
     // Dipendenze
     // ------------------------------------------------------------------
 
-    private PrintLabFacade facade;
+    private final PrintLabClient client = new PrintLabClient();
     private final List<Filamento> filamentiTutti = new ArrayList<>();
     private final ObservableList<FilamentoRiga> righeVisibili = FXCollections.observableArrayList();
     private FilamentoRiga rigaSelezionata;
 
     // Context menu per eliminazione (RF-9, tasto destro sulla riga)
     private final ContextMenu contextMenu = new ContextMenu();
-
-    /**
-     * Imposta il facade backend.
-     *
-     * @param facade facade backend (può essere {@code null} in assenza di Spring context)
-     */
-    public void setFacade(PrintLabFacade facade) {
-        this.facade = facade;
-        btnTornaS1.setDisable(facade == null);
-        btnNuovaStampaDaBobina.setDisable(facade == null);
-        btnSalvaModifiche.setDisable(facade == null);
-        btnEliminaBobina.setDisable(facade == null);
-        btnApplicaFiltri.setDisable(facade == null);
-        btnPulisciFiltri.setDisable(facade == null);
-        if (facade != null) {
-            caricaDati();
-        }
-    }
 
     // ------------------------------------------------------------------
     // Inizializzazione
@@ -210,10 +192,13 @@ public class S3Controller implements Initializable {
 
                     {
                         btnElimina.getStyleClass().add("button-outlined");
-                        btnElimina.setOnAction(event -> {
-                            FilamentoRiga riga = getItem() != null ? getTableView().getItems().get(getIndex()) : null;
-                            if (riga != null) {
-                                eliminaBobina(riga.getFilamento().getId());
+                        btnElimina.setOnAction(new javafx.event.EventHandler<javafx.event.ActionEvent>() {
+                            @Override
+                            public void handle(javafx.event.ActionEvent event) {
+                                FilamentoRiga riga = getItem() != null ? getTableView().getItems().get(getIndex()) : null;
+                                if (riga != null) {
+                                    eliminaBobina(riga.getFilamento().getId());
+                                }
                             }
                         });
                     }
@@ -236,8 +221,8 @@ public class S3Controller implements Initializable {
         // Selezione riga: carica il form di modifica
         tabellaBobine.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             rigaSelezionata = newVal;
-            btnEliminaBobina.setDisable(newVal == null || facade == null);
-            btnNuovaStampaDaBobina.setDisable(newVal == null || facade == null);
+            btnEliminaBobina.setDisable(newVal == null);
+            btnNuovaStampaDaBobina.setDisable(newVal == null);
             if (newVal != null) {
                 caricaFormModifica(newVal.getFilamento());
             } else {
@@ -251,10 +236,13 @@ public class S3Controller implements Initializable {
             public TableRow<FilamentoRiga> call(TableView<FilamentoRiga> param) {
                 final TableRow<FilamentoRiga> row = new TableRow<>();
                 final MenuItem itemElimina = new MenuItem("Elimina Bobina");
-                itemElimina.setOnAction(event -> {
-                    FilamentoRiga riga = row.getItem();
-                    if (riga != null) {
-                        eliminaBobina(riga.getFilamento().getId());
+                itemElimina.setOnAction(new javafx.event.EventHandler<javafx.event.ActionEvent>() {
+                    @Override
+                    public void handle(javafx.event.ActionEvent event) {
+                        FilamentoRiga riga = row.getItem();
+                        if (riga != null) {
+                            eliminaBobina(riga.getFilamento().getId());
+                        }
                     }
                 });
                 contextMenu.getItems().setAll(itemElimina);
@@ -263,12 +251,15 @@ public class S3Controller implements Initializable {
                         .then((ContextMenu) null)
                         .otherwise(contextMenu)
                 );
-                row.setOnMousePressed(event -> {
-                    if (event.getButton() == MouseButton.SECONDARY && !row.isEmpty()) {
-                        tabellaBobine.getSelectionModel().select(row.getIndex());
-                        rigaSelezionata = row.getItem();
-                        caricaFormModifica(rigaSelezionata.getFilamento());
-                        contextMenu.show(row, event.getScreenX(), event.getScreenY());
+                row.setOnMousePressed(new javafx.event.EventHandler<javafx.scene.input.MouseEvent>() {
+                    @Override
+                    public void handle(javafx.scene.input.MouseEvent event) {
+                        if (event.getButton() == MouseButton.SECONDARY && !row.isEmpty()) {
+                            tabellaBobine.getSelectionModel().select(row.getIndex());
+                            rigaSelezionata = row.getItem();
+                            caricaFormModifica(rigaSelezionata.getFilamento());
+                            contextMenu.show(row, event.getScreenX(), event.getScreenY());
+                        }
                     }
                 });
                 return row;
@@ -284,10 +275,8 @@ public class S3Controller implements Initializable {
         comboFiltroMateriale.setItems(FXCollections.observableArrayList(List.of(Materiale.values())));
         comboModMateriale.setItems(FXCollections.observableArrayList(List.of(Materiale.values())));
 
-        // Se il facade è già impostato, carica i dati
-        if (facade != null) {
-            caricaDati();
-        }
+        // Carica i dati dal backend appena si apre la schermata
+        caricaDati();
     }
 
     // ------------------------------------------------------------------
@@ -295,14 +284,25 @@ public class S3Controller implements Initializable {
     // ------------------------------------------------------------------
 
     private void caricaDati() {
-        if (facade == null) {
-            return;
-        }
-
-        filamentiTutti.clear();
-        filamentiTutti.addAll(facade.caricaFilamenti());
-        applicaFiltri();
-        aggiornaStatistiche();
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<Filamento>>() {
+            @Override
+            public List<Filamento> call() throws Exception {
+                return client.getFilamenti();
+            }
+        }, new java.util.function.Consumer<List<Filamento>>() {
+            @Override
+            public void accept(List<Filamento> filamenti) {
+                filamentiTutti.clear();
+                filamentiTutti.addAll(filamenti);
+                applicaFiltri();
+                aggiornaStatistiche();
+            }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String errore) {
+                labelMessaggioDettaglio.setText("Errore caricamento filamenti: " + errore);
+            }
+        });
     }
 
     private void applicaFiltri() {
@@ -416,56 +416,77 @@ public class S3Controller implements Initializable {
      */
     @FXML
     private void handleSalvaModifiche() {
-        if (rigaSelezionata == null || facade == null) {
+        if (rigaSelezionata == null) {
             return;
         }
 
-        Filamento filamento = rigaSelezionata.getFilamento();
+        final Filamento filamento = rigaSelezionata.getFilamento();
 
-        try {
-            filamento.setNome(fieldModNome.getText());
-            filamento.setMarca(fieldModMarca.getText());
-            filamento.setColore(fieldModColore.getText());
-            filamento.setMateriale(comboModMateriale.getValue());
+        filamento.setNome(fieldModNome.getText());
+        filamento.setMarca(fieldModMarca.getText());
+        filamento.setColore(fieldModColore.getText());
+        filamento.setMateriale(comboModMateriale.getValue());
 
-            String pesoOrigTxt = fieldModPesoOrig.getText();
-            filamento.setPesoOriginale(pesoOrigTxt != null && !pesoOrigTxt.isBlank() ? new BigDecimal(pesoOrigTxt) : null);
+        String pesoOrigTxt = fieldModPesoOrig.getText();
+        filamento.setPesoOriginale(pesoOrigTxt != null && !pesoOrigTxt.isBlank() ? new BigDecimal(pesoOrigTxt) : null);
 
-            String pesoResTxt = fieldModPesoRes.getText();
-            filamento.setPesoResiduo(pesoResTxt != null && !pesoResTxt.isBlank() ? new BigDecimal(pesoResTxt) : null);
+        String pesoResTxt = fieldModPesoRes.getText();
+        filamento.setPesoResiduo(pesoResTxt != null && !pesoResTxt.isBlank() ? new BigDecimal(pesoResTxt) : null);
 
-            String sogliaTxt = fieldModSoglia.getText();
-            filamento.setSogliaAllarme(sogliaTxt != null && !sogliaTxt.isBlank() ? new BigDecimal(sogliaTxt) : null);
+        String sogliaTxt = fieldModSoglia.getText();
+        filamento.setSogliaAllarme(sogliaTxt != null && !sogliaTxt.isBlank() ? new BigDecimal(sogliaTxt) : null);
 
-            facade.aggiornaFilamento(filamento.getId(), filamento);
-            labelMessaggioDettaglio.setText("Bobina aggiornata");
-            caricaDati();
-        } catch (Exception e) {
-            labelMessaggioDettaglio.setText("Errore: " + e.getMessage());
-        }
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<Filamento>() {
+            @Override
+            public Filamento call() throws Exception {
+                return client.aggiornaFilamento(filamento.getId(), filamento);
+            }
+        }, new java.util.function.Consumer<Filamento>() {
+            @Override
+            public void accept(Filamento aggiornato) {
+                labelMessaggioDettaglio.setText("Bobina aggiornata");
+                caricaDati();
+            }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String errore) {
+                labelMessaggioDettaglio.setText("Errore: " + errore);
+            }
+        });
     }
 
     /**
      * Gestisce l'eliminazione della bobina (RF-9, 30 giorni di blocco).
      */
     private void eliminaBobina(Long idFilamento) {
-        if (facade == null || idFilamento == null) {
+        if (idFilamento == null) {
             return;
         }
 
-        try {
-            boolean eliminato = facade.eliminaBobina(idFilamento);
-            if (eliminato) {
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<Void>() {
+            @Override
+            public Void call() throws Exception {
+                client.eliminaFilamento(idFilamento);
+                return null;
+            }
+        }, new java.util.function.Consumer<Void>() {
+            @Override
+            public void accept(Void unused) {
                 labelMessaggioDettaglio.setText("Bobina eliminata");
                 pulisciFormModifica();
                 rigaSelezionata = null;
                 caricaDati();
-            } else {
-                labelMessaggioDettaglio.setText("Impossibile eliminare: esistono stampe associate");
             }
-        } catch (Exception e) {
-            labelMessaggioDettaglio.setText("Errore: " + e.getMessage());
-        }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String errore) {
+                if (errore != null && errore.contains("409")) {
+                    labelMessaggioDettaglio.setText("Impossibile eliminare: esistono stampe associate");
+                } else {
+                    labelMessaggioDettaglio.setText("Errore: " + errore);
+                }
+            }
+        });
     }
 
     /**
@@ -483,11 +504,7 @@ public class S3Controller implements Initializable {
      */
     @FXML
     private void handleNavS1() throws IOException {
-        S1Controller controller = (S1Controller) App.setRootAndGetController("s1");
-        if (controller != null && facade != null) {
-            controller.setFacade(facade);
-            controller.caricaDati();
-        }
+        App.setRoot("s1");
     }
 
     /**
@@ -497,11 +514,8 @@ public class S3Controller implements Initializable {
     @FXML
     private void handleNavS2() throws IOException {
         S2Controller controller = App.setRootAndGetController("s2");
-        if (controller != null && facade != null) {
-            controller.setFacade(facade);
-            if (rigaSelezionata != null) {
-                controller.selezionaFilamentoIniziale(rigaSelezionata.getFilamento());
-            }
+        if (controller != null && rigaSelezionata != null) {
+            controller.selezionaFilamentoIniziale(rigaSelezionata.getFilamento());
         }
     }
 
@@ -522,8 +536,7 @@ public class S3Controller implements Initializable {
             return;
         }
         S2Controller controller = App.setRootAndGetController("s2");
-        if (controller != null && facade != null) {
-            controller.setFacade(facade);
+        if (controller != null) {
             controller.selezionaFilamentoIniziale(rigaSelezionata.getFilamento());
         }
     }

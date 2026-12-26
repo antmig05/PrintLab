@@ -26,6 +26,12 @@
             <artifactId>atlantafx-base</artifactId>
             <version>2.0.1</version>
         </dependency>
+        <!-- Google Gson per serializzazione JSON client-server -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.10.1</version>
+        </dependency>
         <!-- Backend service (Observer, FilamentoEvent, ObservationManager, FilamentoObservable) -->
         <dependency>
             <groupId>com.printlab</groupId>

@@ -1,19 +1,16 @@
 package com.printlab.app;
 
-import com.printlab.facade.PrintLabFacade;
 import com.printlab.model.Filamento;
-import com.printlab.model.Stampa3D;
 import com.printlab.model.enums.EsitoStampa;
-import com.printlab.validation.context.ValidationContext;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
-import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -37,27 +34,17 @@ import java.util.ResourceBundle;
  *       (nome, bobine usate, peso totale, esito, residuo bobine).</li>
  * </ul>
  * <p>
- * Il controller delega l'accesso ai dati a {@link PrintLabFacade} e gestisce la
- * validazione delle regole di business (RB-1, RB-2, RB-3) tramite
- * {@link PrintLabFacade#salvaStampa(Stampa3D, java.util.List)}.
+ * Il controller comunica con il backend tramite {@link PrintLabClient} e
+ * {@link EsecutoreAsincrono} (pattern client-server REST puro).
  *
- * @see PrintLabFacade
- * @see ValidationContext.FilamentoConsumo
+ * @see PrintLabClient
+ * @see EsecutoreAsincrono
  */
 public class S2Controller implements Initializable {
 
     // ------------------------------------------------------------------
     // Componenti UI (injected da FXML)
     // ------------------------------------------------------------------
-
-    @FXML
-    private Button btnNavS1;
-
-    @FXML
-    private Button btnNavS2;
-
-    @FXML
-    private Button btnNavS3;
 
     @FXML
     private TextField fieldNomeStampa;
@@ -69,13 +56,7 @@ public class S2Controller implements Initializable {
     private ComboBox<EsitoStampa> comboEsito;
 
     @FXML
-    private Button btnSalvaStampa;
-
-    @FXML
     private Label labelMessaggio;
-
-    @FXML
-    private Button btnTornaS1;
 
     @FXML
     private TableView<StampaRiepilogoS2> tabellaStampe;
@@ -99,22 +80,8 @@ public class S2Controller implements Initializable {
     // Dipendenze
     // ------------------------------------------------------------------
 
-    private PrintLabFacade facade;
+    private final PrintLabClient client = new PrintLabClient();
     private final List<BobinaRiga> righeBobine = new ArrayList<>();
-
-    /**
-     * Imposta il facade backend.
-     *
-     * @param facade facade backend (può essere {@code null} in assenza di Spring context)
-     */
-    public void setFacade(PrintLabFacade facade) {
-        this.facade = facade;
-        btnSalvaStampa.setDisable(facade == null);
-        btnTornaS1.setDisable(facade == null);
-        if (facade != null) {
-            caricaDati();
-        }
-    }
 
     // ------------------------------------------------------------------
     // Inizializzazione
@@ -240,18 +207,13 @@ public class S2Controller implements Initializable {
             aggiornaStatoCampi();
         });
 
-        // Se il facade è già impostato, carica i dati
-        if (facade != null) {
-            caricaDati();
-        }
+        // Carica i dati dal backend appena si apre la schermata
+        caricaDati();
     }
 
     private void aggiornaStatoCampi() {
-        // Abilita/disabilita i campi peso in base alla selezione delle righe
-        for (BobinaRiga riga : righeBobine) {
-            // Il TableView gestisce già la disabilitazione nella cell factory,
-            // ma forziamo il refresh visivo se necessario.
-        }
+        // Forza il refresh visivo delle celle per aggiornare l'abilitazione dei campi peso
+        tabellaBobineDisponibili.refresh();
     }
 
     // ------------------------------------------------------------------
@@ -259,30 +221,53 @@ public class S2Controller implements Initializable {
     // ------------------------------------------------------------------
 
     private void caricaDati() {
-        if (facade == null) {
-            return;
-        }
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<Filamento>>() {
+            @Override
+            public List<Filamento> call() throws Exception {
+                return client.getFilamenti();
+            }
+        }, new java.util.function.Consumer<List<Filamento>>() {
+            @Override
+            public void accept(List<Filamento> filamenti) {
+                righeBobine.clear();
+                for (Filamento f : filamenti) {
+                    righeBobine.add(new BobinaRiga(f));
+                }
+                tabellaBobineDisponibili.setItems(FXCollections.observableArrayList(righeBobine));
 
-        // Carica filamenti disponibili nella tabella a sinistra
-        List<Filamento> filamenti = facade.caricaFilamenti();
-        righeBobine.clear();
-        for (Filamento f : filamenti) {
-            righeBobine.add(new BobinaRiga(f));
-        }
-        tabellaBobineDisponibili.setItems(FXCollections.observableArrayList(righeBobine));
-
-        // Carica stampe esistenti nella tabella al centro
-        List<Stampa3D> stampe = facade.trovaTuttiStampe();
-        javafx.collections.ObservableList<StampaRiepilogoS2> stampeRiepilogo = FXCollections.observableArrayList();
-        for (Stampa3D s : stampe) {
-            stampeRiepilogo.add(new StampaRiepilogoS2(
-                s.getId(),
-                s.getNome(),
-                s.getEsito() != null ? s.getEsito().name() : "-",
-                s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0"
-            ));
-        }
-        tabellaStampe.setItems(stampeRiepilogo);
+                // Carica anche le stampe esistenti
+                EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<com.printlab.model.Stampa3D>>() {
+                    @Override
+                    public List<com.printlab.model.Stampa3D> call() throws Exception {
+                        return client.getStampe();
+                    }
+                }, new java.util.function.Consumer<List<com.printlab.model.Stampa3D>>() {
+                    @Override
+                    public void accept(List<com.printlab.model.Stampa3D> stampe) {
+                        javafx.collections.ObservableList<StampaRiepilogoS2> stampeRiepilogo = FXCollections.observableArrayList();
+                        for (com.printlab.model.Stampa3D s : stampe) {
+                            stampeRiepilogo.add(new StampaRiepilogoS2(
+                                s.getId(),
+                                s.getNome(),
+                                s.getEsito() != null ? s.getEsito().name() : "-",
+                                s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0"
+                            ));
+                        }
+                        tabellaStampe.setItems(stampeRiepilogo);
+                    }
+                }, new java.util.function.Consumer<String>() {
+                    @Override
+                    public void accept(String errore) {
+                        labelMessaggio.setText("Errore caricamento stampe: " + errore);
+                    }
+                });
+            }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String errore) {
+                labelMessaggio.setText("Errore caricamento filamenti: " + errore);
+            }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -295,10 +280,6 @@ public class S2Controller implements Initializable {
      */
     @FXML
     private void handleSalvaStampa() {
-        if (facade == null) {
-            return;
-        }
-
         String nome = fieldNomeStampa.getText();
         if (nome == null || nome.isBlank()) {
             labelMessaggio.setText("Il nome della stampa è obbligatorio");
@@ -312,15 +293,13 @@ public class S2Controller implements Initializable {
         }
 
         // Raccogli consumi dalle righe selezionate con peso valido
-        List<ValidationContext.FilamentoConsumo> consumi = new ArrayList<>();
-        BigDecimal pesoTotale = BigDecimal.ZERO;
+        Map<Long, BigDecimal> consumiPerFilamento = new HashMap<>();
         boolean almenoUnaSelezione = false;
 
         for (BobinaRiga riga : righeBobine) {
             if (riga.isSelezionato() && riga.getPesoConsumato() != null
                     && riga.getPesoConsumato().compareTo(BigDecimal.ZERO) > 0) {
-                consumi.add(new ValidationContext.FilamentoConsumo(riga.getFilamento().getId(), riga.getPesoConsumato()));
-                pesoTotale = pesoTotale.add(riga.getPesoConsumato());
+                consumiPerFilamento.put(riga.getFilamento().getId(), riga.getPesoConsumato());
                 almenoUnaSelezione = true;
             }
         }
@@ -330,31 +309,29 @@ public class S2Controller implements Initializable {
             return;
         }
 
-        // Costruisce la stampa (id=null = nuova creazione)
-        Stampa3D stampa = new Stampa3D(
-            null,
-            nome,
-            esito,
-            "",
-            LocalDateTime.now(),
-            null,
-            null,
-            pesoTotale
-        );
-
-        try {
-            facade.salvaStampa(stampa, consumi);
-            labelMessaggio.setText("Stampa salvata con successo");
-            fieldNomeStampa.clear();
-            comboEsito.getSelectionModel().selectFirst();
-            for (BobinaRiga riga : righeBobine) {
-                riga.setSelezionato(false);
-                riga.setPesoConsumato(BigDecimal.ZERO);
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<com.printlab.model.Stampa3D>() {
+            @Override
+            public com.printlab.model.Stampa3D call() throws Exception {
+                return client.creaStampa(nome, esito, "", consumiPerFilamento);
             }
-            caricaDati(); // ricarica entrambe le tabelle
-        } catch (Exception e) {
-            labelMessaggio.setText("Errore: " + e.getMessage());
-        }
+        }, new java.util.function.Consumer<com.printlab.model.Stampa3D>() {
+            @Override
+            public void accept(com.printlab.model.Stampa3D stampa) {
+                labelMessaggio.setText("Stampa salvata con successo");
+                fieldNomeStampa.clear();
+                comboEsito.getSelectionModel().selectFirst();
+                for (BobinaRiga riga : righeBobine) {
+                    riga.setSelezionato(false);
+                    riga.setPesoConsumato(BigDecimal.ZERO);
+                }
+                caricaDati(); // ricarica entrambe le tabelle
+            }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String errore) {
+                labelMessaggio.setText("Errore: " + errore);
+            }
+        });
     }
 
     /**
@@ -362,11 +339,7 @@ public class S2Controller implements Initializable {
      */
     @FXML
     private void handleNavS1() throws IOException {
-        S1Controller controller = (S1Controller) App.setRootAndGetController("s1");
-        if (controller != null && facade != null) {
-            controller.setFacade(facade);
-            controller.caricaDati();
-        }
+        App.setRoot("s1");
     }
 
     /**
@@ -374,10 +347,7 @@ public class S2Controller implements Initializable {
      */
     @FXML
     private void handleNavS3() throws IOException {
-        S3Controller controller = App.setRootAndGetController("s3");
-        if (controller != null && facade != null) {
-            controller.setFacade(facade);
-        }
+        App.setRoot("s3");
     }
 
     /**
