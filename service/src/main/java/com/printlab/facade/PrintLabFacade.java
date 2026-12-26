@@ -25,8 +25,10 @@ import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -135,9 +137,11 @@ public class PrintLabFacade {
     public Map<String, Integer> inizializzaDatabaseManuale() {
         // Cancella TUTTI i dati (reset completo), rispettando l'ordine delle FK:
         // prima le associazioni, poi stampe e filamenti.
-        stampaFilamentoRepository.deleteAll();
-        stampaRepository.deleteAll();
-        filamentoRepository.deleteAll();
+        // deleteAllInBatch esegue subito le DELETE SQL prima dei successivi INSERT
+        // (evitando violazioni del vincolo UNIQUE su filamenti.nome).
+        stampaFilamentoRepository.deleteAllInBatch();
+        stampaRepository.deleteAllInBatch();
+        filamentoRepository.deleteAllInBatch();
 
         caricaDaJson();
 
@@ -168,42 +172,52 @@ public class PrintLabFacade {
         }
 
         // 1. Inserisci filamenti tramite FilamentoService (applica validazioni e soglia default)
+        Map<Long, Long> mappaFilamentiId = new HashMap<>();
         List<Map<String, Object>> filamentiJson = (List<Map<String, Object>>) dati.get("filamenti");
         if (filamentiJson != null) {
-            filamentoService.inizializzaDaJson(filamentiJson);
+            mappaFilamentiId = filamentoService.inizializzaDaJson(filamentiJson);
         }
 
         // 2. Inserisci stampe
+        Map<Long, Long> mappaStampeId = new HashMap<>();
         List<Map<String, Object>> stampeJson = (List<Map<String, Object>>) dati.get("stampe");
         if (stampeJson != null) {
             for (Map<String, Object> s : stampeJson) {
+                Long jsonId = asLong(s.get("id"));
                 ProblemaComune problemaComune = null;
                 Object pc = s.get("problema_comune");
                 if (pc != null) {
-                    problemaComune = ProblemaComune.valueOf(asString(pc));
+                    problemaComune = ProblemaComune.daEtichetta(asString(pc));
                 }
                 Stampa3D stampa = new Stampa3D(
-                        asLong(s.get("id")),
+                        null,
                         asString(s.get("nome")),
-                        EsitoStampa.valueOf(asString(s.get("esito"))),
+                        EsitoStampa.daEtichetta(asString(s.get("esito"))),
                         asString(s.get("descrizione")),
                         asLocalDateTime(s.get("data_creazione")),
                         problemaComune,
                         asString(s.get("llm_diagnosis_json")),
                         asBigDecimal(s.get("consumo_totale_filamento"))
                 );
-                stampaRepository.save(stampa);
+                Stampa3D salvata = stampaRepository.save(stampa);
+                if (jsonId != null) {
+                    mappaStampeId.put(jsonId, salvata.getId());
+                }
             }
         }
 
-        // 3. Inserisci associazioni stampa-filamento
+        // 3. Inserisci associazioni stampa-filamento mappando gli ID JSON agli ID generati dal DB
         List<Map<String, Object>> associazioniJson = (List<Map<String, Object>>) dati.get("stampeFilamento");
         if (associazioniJson != null) {
             for (Map<String, Object> a : associazioniJson) {
+                Long jsonIdStampa = asLong(a.get("id_stampa"));
+                Long jsonIdFilamento = asLong(a.get("id_filamento"));
+                Long idStampa = mappaStampeId.getOrDefault(jsonIdStampa, jsonIdStampa);
+                Long idFilamento = mappaFilamentiId.getOrDefault(jsonIdFilamento, jsonIdFilamento);
                 StampaFilamento associazione = new StampaFilamento(
-                        asLong(a.get("id")),
-                        asLong(a.get("id_stampa")),
-                        asLong(a.get("id_filamento")),
+                        null,
+                        idStampa,
+                        idFilamento,
                         asBigDecimal(a.get("peso_consumato")),
                         asLocalDateTime(a.get("data_assegnazione"))
                 );
@@ -470,6 +484,7 @@ public class PrintLabFacade {
 
     private static Long asLong(Object o) {
         if (o == null) return null;
+        if (o instanceof Number) return ((Number) o).longValue();
         return Long.valueOf(o.toString());
     }
 
@@ -485,6 +500,7 @@ public class PrintLabFacade {
 
     private static LocalDateTime asLocalDateTime(Object o) {
         if (o == null) return null;
-        return LocalDateTime.parse(asString(o));
+        String s = asString(o).trim();
+        return s.contains("T") ? LocalDateTime.parse(s) : LocalDate.parse(s).atStartOfDay();
     }
 }

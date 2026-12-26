@@ -9,7 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -180,15 +182,20 @@ public class FilamentoService {
      * Ogni mappa deve contenere le chiavi corrispondenti ai campi di
      * {@link Filamento} (usando i nomi delle colonne del database, es.
      * {@code peso_originale}, {@code peso_residuo}, ecc.).
+     * Gli ID sono generati dal database ({@code IDENTITY}); restituisce la mappa
+     * {@code idJson -> idGenerato} per collegare correttamente le associazioni.
      *
      * @param filamentiJson lista di mappe rappresentanti i filamenti (non {@code null})
+     * @return mappa degli ID JSON agli ID assegnati dal database
      */
-    public void inizializzaDaJson(List<Map<String, Object>> filamentiJson) {
+    public Map<Long, Long> inizializzaDaJson(List<Map<String, Object>> filamentiJson) {
         Objects.requireNonNull(filamentiJson, "filamentiJson non puo' essere null");
 
+        Map<Long, Long> mappaId = new HashMap<>();
         for (Map<String, Object> f : filamentiJson) {
+            Long jsonId = asLong(f.get("id"));
             Filamento filamento = new Filamento(
-                    asLong(f.get("id")),
+                    null,
                     asString(f.get("nome")),
                     asString(f.get("marca")),
                     asString(f.get("colore")),
@@ -201,8 +208,12 @@ public class FilamentoService {
                     asLocalDateTime(f.get("data_creazione")),
                     asLocalDateTime(f.get("ultima_modifica"))
             );
-            filamentoRepository.save(filamento);
+            Filamento salvato = filamentoRepository.save(filamento);
+            if (jsonId != null) {
+                mappaId.put(jsonId, salvato.getId());
+            }
         }
+        return mappaId;
     }
 
     // ------------------------------------------------------------------
@@ -248,6 +259,7 @@ public class FilamentoService {
 
     private static Long asLong(Object o) {
         if (o == null) return null;
+        if (o instanceof Number) return ((Number) o).longValue();
         return Long.valueOf(o.toString());
     }
 
@@ -263,7 +275,8 @@ public class FilamentoService {
 
     private static LocalDateTime asLocalDateTime(Object o) {
         if (o == null) return null;
-        return LocalDateTime.parse(asString(o));
+        String s = asString(o).trim();
+        return s.contains("T") ? LocalDateTime.parse(s) : LocalDate.parse(s).atStartOfDay();
     }
 
     private void validazioneNomeUnivoco(Filamento filamento) {

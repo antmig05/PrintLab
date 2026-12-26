@@ -7,7 +7,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 ## Stato Attuale
 
 - **Data di creazione**: 17 dicembre 2026
-- **Ultimo aggiornamento**: 24 dicembre 2026 (Fase 7 completata)
+- **Ultimo aggiornamento**: 26 dicembre 2026 (Fase 8 completata, Fase 9 avviata)
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
@@ -30,7 +30,9 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
   - Task 7.5: `ConsumoMaterialeController` → `GET /consumo-materiale`
   - Task 7.6: `PercentualeFilamentoController` → `GET /filamenti/{id}/percentuale`
   - Task 7.7: `DiagnosisController` → `POST /api/diagnosis`
-- **Prossima fase**: Fase 8 - Inizializzazione Auto (`DatabaseInitializer` all'avvio del servizio)
+- **Fase 8 (Inizializzazione Auto) completata**: Task 8.1 chiuso
+  - Task 8.1: `DatabaseInitializer` → `CommandLineRunner` all'avvio del servizio Spring Boot (popola solo se DB non esiste o è vuoto)
+- **Prossima fase**: Fase 9 - Interfaccia JavaFX (S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine, Navigazione)
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -294,6 +296,7 @@ PrintLab/
 │       ├── service/
 │       │   ├── FilamentoService.java          # Task 5.2 - CRUD filamenti + business rules
 │       │   ├── StampaService.java             # Task 5.3 - CRUD stampe, filtri RF-10, consumo totale
+│       │   ├── DatabaseInitializer.java       # Task 8.1 - inizializzazione DB all'avvio (CommandLineRunner)
 │       │   └── ServiceApplication.java        # classe main Spring Boot
 │       └── validation/
 │           ├── chain/
@@ -342,7 +345,6 @@ PrintLab/
 
 ### Bisogni Futuri (da monitorare):
 
-- **Fase 8**: Implementare `DatabaseInitializer` per l'inizializzazione automatica del DB all'avvio del servizio Spring Boot (solo se DB non esiste o è vuoto)
 - **Fase 9**: Completare interfaccia JavaFX (S1, S2, S3) - FXML e wiring completo (`App.java`, `PrimaryController`, `SecondaryController` già presenti)
 - **Fase 10**: Scrivere test automatizzati con mock LLM in entrambi i moduli (`/service` e `/app`)
 - Connessione database MySQL con configurazione corretta
@@ -373,5 +375,7 @@ PrintLab/
 - **Task 6.4 completato**: `DiagnosisReflectionLoop` e `DiagnosisFallback` in `com.printlab.llm` — ciclo Generatore → Validatore → revisione con max 3 iterazioni; invia feedback specifico al Generatore quando non valido; fallback amichevole (RF-7) quando esaurite le iterazioni o errore generatore; `DiagnosisGenerator` esteso con overload che accetta feedback per la revisione del prompt
 - **Task 6.5 completato**: `LlmDiagnosisService` in `com.printlab.llm` — orchestratore del flusso diagnosi: recupera materiale della stampa, esegue `DiagnosisReflectionLoop`, salva `llm_diagnosis_json` su `Stampa3D` se valida, restituisce `DiagnosisResponse` strutturata o fallback amichevole (RF-7)
 - **Task 7.1-7.7 completati**: 7 REST controller in `com.printlab.controller` che espongono tutti gli endpoint documentati in `docs/API.md`, delegando la logica a `PrintLabFacade` e `LlmDiagnosisService`; DTO `DiagnosisApiRequest` e `StampaCreazioneRequest` nel package `com.printlab.controller.dto`
+- **Task 8.1 completato**: `DatabaseInitializer` in `com.printlab.service` — implementa `CommandLineRunner` per l'inizializzazione automatica del DB all'avvio del servizio Spring Boot; delega a `PrintLabFacade.inizializzaDatabase()` (popola solo se DB non esiste o è vuoto, lascia invariato se ha dati)
+- **Task 9.1 completato**: setup JavaFX — rimosso `nbactions.xml` (file specifico NetBeans non necessario al build), verificata compilazione `mvn compile` nel modulo `app`
 
 Gli agenti sono incoraggiati a leggere prima `docs/SPEC.md` per comprendere appieno i requisiti prima di apportare modifiche al codice o al modello dati.
