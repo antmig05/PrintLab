@@ -129,16 +129,10 @@ public class S3Controller implements Initializable {
     private Button btnEliminaBobina;
 
     @FXML
+    private Button btnNuovaStampaDaBobina;
+
+    @FXML
     private Label labelMessaggioDettaglio;
-
-    @FXML
-    private Button btnNavS1;
-
-    @FXML
-    private Button btnNavS2;
-
-    @FXML
-    private Button btnNavS3;
 
     @FXML
     private Label labelStatTotale;
@@ -493,22 +487,20 @@ public class S3Controller implements Initializable {
     }
 
     /**
-     * Naviga alla schermata S1 – Panoramica Generale.
+     * Naviga alla schermata S2 pre-selezionando la bobina attualmente selezionata in S3
+     * (azione "Nuova stampa con questa bobina").
      */
     @FXML
-    private void handleNavS1() throws IOException {
-        App.setRoot("s1");
-    }
-
-    /**
-     * Naviga alla schermata S2 – Aggiungi Stampa / Visualizza Stampe,
-     * pre-selezionando la bobina attualmente selezionata in S3 se presente.
-     */
-    @FXML
-    private void handleNavS2() throws IOException {
-        S2Controller controller = App.setRootAndGetController("s2");
-        if (controller != null && rigaSelezionata != null) {
-            controller.selezionaFilamentoIniziale(rigaSelezionata.getFilamento());
+    private void handleNuovaStampaDaBobina() {
+        if (rigaSelezionata == null) {
+            labelMessaggioDettaglio.setText("Seleziona una bobina");
+            return;
+        }
+        App.impostaFilamentoPreselezionato(rigaSelezionata.getFilamento());
+        try {
+            App.setContent("s2");
+        } catch (IOException e) {
+            labelMessaggioDettaglio.setText("Errore navigazione: " + e.getMessage());
         }
     }
 

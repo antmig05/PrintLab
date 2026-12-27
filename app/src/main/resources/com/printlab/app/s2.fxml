@@ -8,44 +8,9 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.S2Controller">
-    <top>
-        <HBox spacing="16.0" styleClass="top-bar">
-            <padding>
-                <Insets top="12.0" right="20.0" bottom="12.0" left="20.0"/>
-            </padding>
-            <children>
-                <VBox spacing="4.0">
-                    <children>
-                        <Label text="PrintLab">
-                            <font>
-                                <Font size="18.0" />
-                            </font>
-                        </Label>
-                        <Label text="Aggiungi Stampa / Visualizza Stampe">
-                            <font>
-                                <Font size="12.0" />
-                            </font>
-                        </Label>
-                    </children>
-                </VBox>
-                <Region HBox.hgrow="ALWAYS"/>
-                <HBox spacing="8.0" styleClass="navbar">
-                    <children>
-                        <Button fx:id="btnNavS1" text="S1 Panoramica" onAction="#handleNavS1" styleClass="button-outlined"/>
-                        <Button fx:id="btnNavS2" text="S2 Stampe" styleClass="accent"/>
-                        <Button fx:id="btnNavS3" text="S3 Bobine" onAction="#handleNavS3" styleClass="button-outlined"/>
-                    </children>
-                </HBox>
-                <Region HBox.hgrow="ALWAYS"/>
-            </children>
-        </HBox>
-    </top>
     <left>
         <VBox spacing="12.0" styleClass="card">
             <BorderPane.margin>

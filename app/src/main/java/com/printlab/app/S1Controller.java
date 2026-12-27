@@ -90,18 +90,6 @@ public class S1Controller implements Initializable {
     @FXML
     private Label labelStatoDiagnosi;
 
-    @FXML
-    private Button btnNavS1;
-
-    @FXML
-    private Button btnNavS2;
-
-    @FXML
-    private Button btnNavS3;
-
-    @FXML
-    private Button btnInizializzaDb;
-
     // ------------------------------------------------------------------
     // Dipendenze
     // ------------------------------------------------------------------
@@ -303,50 +291,6 @@ public class S1Controller implements Initializable {
     // ------------------------------------------------------------------
 
     /**
-     * Gestisce il pulsante "Inizializza DB" (RF‑15, Scenario 3.4).
-     * Invoca l'inizializzazione MANUALE (reset completo) tramite POST /inizializza.
-     */
-    @FXML
-    private void handleInizializzaDb() {
-        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<Map<String, Integer>>() {
-            @Override
-            public Map<String, Integer> call() throws Exception {
-                return client.inizializzaDb();
-            }
-        }, new java.util.function.Consumer<Map<String, Integer>>() {
-            @Override
-            public void accept(Map<String, Integer> result) {
-                areaDiagnosi.appendText("[Inizializza DB] Completato: " +
-                    result.get("bobine") + " bobine, " + result.get("stampe") + " stampe.\n");
-                labelStatoDiagnosi.setText("Database inizializzato");
-                caricaDati(); // ricarica i dati dopo il reset
-            }
-        }, new java.util.function.Consumer<String>() {
-            @Override
-            public void accept(String errore) {
-                labelStatoDiagnosi.setText("Errore inizializzazione: " + errore);
-                areaDiagnosi.appendText("[Inizializza DB] Errore: " + errore + "\n");
-            }
-        });
-    }
-
-    /**
-     * Naviga alla schermata S2 – Aggiungi Stampa / Visualizza Stampe.
-     */
-    @FXML
-    private void handleNavS2() throws IOException {
-        App.setRoot("s2");
-    }
-
-    /**
-     * Naviga alla schermata S3 – Dettaglio Bobine con Filtri.
-     */
-    @FXML
-    private void handleNavS3() throws IOException {
-        App.setRoot("s3");
-    }
-
-    /**
      * Gestisce il pulsante "Genera diagnosi" (RF‑5, RF‑6, RF‑14).
      * Chiama POST /api/diagnosis con id_stampa e problema_comune selezionato.
      */
@@ -382,6 +326,8 @@ public class S1Controller implements Initializable {
                     public void run() {
                         areaDiagnosi.setText(responseBody);
                         labelStatoDiagnosi.setText("Diagnosi ricevuta");
+                        // Ricarica la tabella stampe per riflettere llm_diagnosis_json salvato sul backend
+                        caricaStampe();
                     }
                 });
             }
@@ -399,6 +345,38 @@ public class S1Controller implements Initializable {
                         labelStatoDiagnosi.setText("Errore API");
                     }
                 });
+            }
+        });
+    }
+
+    /**
+     * Ricarica solo l'elenco stampe nella tabella centrale (usato dopo una diagnosi
+     * affinché la pagina rifletta l'esito salvato sul backend).
+     */
+    private void caricaStampe() {
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<com.printlab.model.Stampa3D>>() {
+            @Override
+            public List<com.printlab.model.Stampa3D> call() throws Exception {
+                return client.getStampe();
+            }
+        }, new java.util.function.Consumer<List<com.printlab.model.Stampa3D>>() {
+            @Override
+            public void accept(List<com.printlab.model.Stampa3D> stampe) {
+                javafx.collections.ObservableList<StampaRiepilogo> stampeRiepilogo = FXCollections.observableArrayList();
+                for (com.printlab.model.Stampa3D s : stampe) {
+                    stampeRiepilogo.add(new StampaRiepilogo(
+                        s.getId(),
+                        s.getNome(),
+                        s.getEsito() != null ? s.getEsito().name() : "-",
+                        s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0"
+                    ));
+                }
+                tabellaStampe.setItems(stampeRiepilogo);
+            }
+        }, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String errore) {
+                labelStatoDiagnosi.setText("Errore caricamento stampe: " + errore);
             }
         });
     }

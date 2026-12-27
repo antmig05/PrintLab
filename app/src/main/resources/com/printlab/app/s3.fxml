@@ -14,41 +14,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.S3Controller">
-    <top>
-        <HBox spacing="16.0" styleClass="top-bar">
-            <padding>
-                <Insets top="12.0" right="20.0" bottom="12.0" left="20.0"/>
-            </padding>
-            <children>
-                <VBox spacing="4.0">
-                    <children>
-                        <Label text="PrintLab">
-                            <font>
-                                <Font size="18.0" />
-                            </font>
-                        </Label>
-                        <Label text="Dettaglio Bobine con Filtri">
-                            <font>
-                                <Font size="12.0" />
-                            </font>
-                        </Label>
-                    </children>
-                </VBox>
-                <Region HBox.hgrow="ALWAYS"/>
-                <HBox spacing="8.0" styleClass="navbar">
-                    <children>
-                        <Button fx:id="btnNavS1" text="S1 Panoramica" onAction="#handleNavS1" styleClass="button-outlined"/>
-                        <Button fx:id="btnNavS2" text="S2 Stampe" onAction="#handleNavS2" styleClass="button-outlined"/>
-                        <Button fx:id="btnNavS3" text="S3 Bobine" styleClass="accent"/>
-                    </children>
-                </HBox>
-                <Region HBox.hgrow="ALWAYS"/>
-            </children>
-        </HBox>
-    </top>
     <left>
         <VBox spacing="12.0" styleClass="card">
             <BorderPane.margin>
@@ -125,6 +92,7 @@
                     <children>
                         <Button fx:id="btnSalvaModifiche" text="Salva Modifiche" onAction="#handleSalvaModifiche" styleClass="accent"/>
                         <Button fx:id="btnEliminaBobina" text="Elimina Bobina" onAction="#handleEliminaBobina" styleClass="button-outlined"/>
+                        <Button fx:id="btnNuovaStampaDaBobina" text="Nuova Stampa con questa Bobina" onAction="#handleNuovaStampaDaBobina" styleClass="button-outlined"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Label fx:id="labelMessaggioDettaglio" text="" styleClass="status-label"/>
                     </children>

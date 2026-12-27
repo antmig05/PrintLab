@@ -2,7 +2,6 @@ package com.printlab.app;
 
 import com.printlab.model.Filamento;
 import com.printlab.model.enums.EsitoStampa;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -75,6 +74,17 @@ public class S2Controller implements Initializable {
 
     @FXML
     private TableColumn<StampaRiepilogoS2, String> colResiduoBobine;
+
+    // ------------------------------------------------------------------
+    // Pre-selezione filamento (impostata da S3 prima di navigare a S2)
+    // ------------------------------------------------------------------
+
+    private void applicaPreselezioneFilamento() {
+        Filamento filamento = App.prelevaFilamentoPreselezionato();
+        if (filamento != null) {
+            selezionaFilamentoInicial(filamento);
+        }
+    }
 
     // ------------------------------------------------------------------
     // Dipendenze
@@ -235,6 +245,9 @@ public class S2Controller implements Initializable {
                 }
                 tabellaBobineDisponibili.setItems(FXCollections.observableArrayList(righeBobine));
 
+                // Pre-seleziona il filamento se arrivato da S3 ("Nuova stampa da bobina")
+                applicaPreselezioneFilamento();
+
                 // Carica anche le stampe esistenti
                 EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<com.printlab.model.Stampa3D>>() {
                     @Override
@@ -332,22 +345,6 @@ public class S2Controller implements Initializable {
                 labelMessaggio.setText("Errore: " + errore);
             }
         });
-    }
-
-    /**
-     * Naviga alla schermata S1 – Panoramica Generale.
-     */
-    @FXML
-    private void handleNavS1() throws IOException {
-        App.setRoot("s1");
-    }
-
-    /**
-     * Naviga alla schermata S3 – Dettaglio Bobine con Filtri.
-     */
-    @FXML
-    private void handleNavS3() throws IOException {
-        App.setRoot("s3");
     }
 
     /**

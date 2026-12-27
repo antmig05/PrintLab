@@ -9,47 +9,11 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.S1Controller">
-    <top>
-        <HBox spacing="16.0" styleClass="top-bar">
-            <padding>
-                <Insets top="12.0" right="20.0" bottom="12.0" left="20.0"/>
-            </padding>
-            <children>
-                <VBox spacing="4.0">
-                    <children>
-                        <Label text="PrintLab">
-                            <font>
-                                <Font size="18.0" />
-                            </font>
-                        </Label>
-                        <Label text="Gestione Filamenti e Stampe 3D">
-                            <font>
-                                <Font size="12.0" />
-                            </font>
-                        </Label>
-                    </children>
-                </VBox>
-                <Region HBox.hgrow="ALWAYS"/>
-                <HBox spacing="8.0" styleClass="navbar">
-                    <children>
-                        <Button fx:id="btnNavS1" text="S1 Panoramica" styleClass="accent"/>
-                        <Button fx:id="btnNavS2" text="S2 Stampe" onAction="#handleNavS2" styleClass="button-outlined"/>
-                        <Button fx:id="btnNavS3" text="S3 Bobine" onAction="#handleNavS3" styleClass="button-outlined"/>
-                    </children>
-                </HBox>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="btnInizializzaDb" text="Inizializza DB" onAction="#handleInizializzaDb" styleClass="button-outlined"/>
-            </children>
-        </HBox>
-    </top>
     <left>
-        <VBox spacing="12.0" styleClass="card">
+        <VBox spacing="12.0" styleClass="card" prefWidth="360.0">
             <BorderPane.margin>
                 <Insets top="12.0" right="8.0" bottom="12.0" left="16.0"/>
             </BorderPane.margin>
