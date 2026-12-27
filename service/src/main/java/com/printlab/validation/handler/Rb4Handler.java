@@ -1,8 +1,6 @@
 package com.printlab.validation.handler;
 
 import com.printlab.model.Filamento;
-import com.printlab.observer.FilamentoEvent;
-import com.printlab.observer.ObservationManager;
 import com.printlab.validation.context.ValidationContext;
 import org.springframework.stereotype.Component;
 
@@ -12,9 +10,8 @@ import org.springframework.stereotype.Component;
  * <p>
  * RB-4 non &egrave; una regola di blocco: se la soglia &egrave; superata, l'handler
  * **non lancia eccezione** e non interrompe la catena. Si limita a tracciare nel
- * contesto gli id dei filamenti sotto soglia, cos&igrave; che il service chiamante
- * (o in futuro {@code ObservationManager}, Fase 4 - pattern Observer) possa
- * notificare i controller UI (S1, S2, S3) per aggiornare gli indicatori visivi:
+ * contesto gli id dei filamenti sotto soglia, cos&igrave; che il chiamante possa
+ * evidenziare gli indicatori visivi:
  * <ul>
  *   <li>ROSSO se {@code peso_residuo < soglia_allarme}</li>
  *   <li>GIALLO se {@code peso_residuo < 30% * peso_originale}</li>
@@ -41,18 +38,6 @@ public class Rb4Handler implements ValidationHandler {
             // Se il residuo aggiornato (da RB-1) è sotto la soglia, registra l'allarme.
             if (filamento.isSottoSogliaAllarme()) {
                 context.aggiungiFilamentoSottoSoglia(idFilamento);
-
-                // Notifica Observer (RB-4): avvisa S1, S2, S3 del cambio di peso_residuo
-                // così gli indicatori visivi possono aggiornarsi (rosso/giallo/verde).
-                FilamentoEvent evento = new FilamentoEvent(
-                        idFilamento,
-                        filamento.getNome(),
-                        FilamentoEvent.TipoModifica.PESO_RESIDUO,
-                        "peso_residuo",
-                        null, // vecchio valore non tracciato nel contesto di validazione
-                        filamento.getPesoResiduo()
-                );
-                ObservationManager.getInstance().notifyObservers(evento);
             }
         }
     }

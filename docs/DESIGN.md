@@ -46,49 +46,52 @@ flowchart TD
 | `Rb2Handler` | Verifica RB-2: peso consumato ≤ residuo disponibile | `com.printlab.validation.handler` |
 | `Rb3Handler` | Verifica RB-3: somma pesi ≤ peso totale bobine associate | `com.printlab.validation.handler` |
 | `Rb1Handler` | Esegue RB-1: aggiorna automaticamente `peso_residuo` e `peso_consumato_totale` | `com.printlab.validation.handler` |
-| `Rb4Handler` | Verifica RB-4: controlla soglia allarme, emette evento Observer | `com.printlab.validation.handler` |
-| `ValidationContext` | DTO che trasporta dati validazione (stampa, filamenti, pesi) tra handler | `com.printlab.validation` |
-| `ValidationException` | Eccezione base con codice errore HTTP (422, 409) | `com.printlab.exception` |
+| `Rb4Handler` | Verifica RB-4: controlla soglia allarme e registra gli id sotto soglia nel contesto | `com.printlab.validation.handler` |
+| `ValidationContext` | DTO che trasporta dati validazione (stampa, filamenti, pesi, allarmi RB-4) tra handler | `com.printlab.validation.context` |
+| `ValidationException` | Eccezione base con codice errore HTTP (422, 409) | `com.printlab.validation.exception` |
 
 ---
 
-## 2. Observer - Allerta Livello Basso Filamento con Refresh GUI
+## 2. Observer - Allerta Livello Basso Filamento con Refresh GUI (Lato Client)
 
 ### Pattern Adottato
 **Observer (Osservatore)**
 
 ### Perché è stato scelto
-Il pattern Observer è stato scelto per l'allerta del basso livello delle bobine perché permette il decoupling tra il modello dati e la vista (JavaFX Controller/UI), notifiche automatiche quando lo stato di una bobina cambia (peso residuo scende sotto soglia), refresh grafico in tempo reale dell'interfaccia senza polling attivo, supporto per più osservatori (diversi componenti UI possono reagire allo stesso evento), e rispetto del requisito RF-12 e RF-13: notifiche visive quando residuo < soglia configurabile.
+Il pattern Observer è stato scelto sul **lato client JavaFX (`app`)** per gestire gli indicatori di allerta del basso livello delle bobine senza accoppiare direttamente le schermate tra loro e mantenendo la separazione client-server (il backend Spring Boot e il client JavaFX girano in due JVM distinte e comunicano esclusivamente via REST/HTTP JSON). Il pattern permette:
+- decoupling tra i dati delle bobine caricati via REST (`com.printlab.app.model.Filamento`) e lo stato visivo degli indicatori UI;
+- notifiche strutturate tramite `ObservationManager` verso osservatori globali (`CtrlS1_Panoramica`, `CtrlS2_Stampe`) e per-filamento (`CtrlS3_DettaglioBobine`);
+- calcolo centralizzato degli indicatori visivi previsti da RF-12, RF-13 e RB-4 (rosso < soglia allarme, giallo < 30% del peso originale, verde altrimenti).
 
 ### Diagramma del Pattern
 
 ```mermaid
 flowchart TD
-    Filamento["Filamento (Subject)"] -- "cambio peso_residuo" --> ObsManager["ObservationManager"]
-    ObsManager -- "notify()" --> CtrlS1["CtrlS1: Panoramica"]
-    ObsManager -- "notify()" --> CtrlS2["CtrlS2: Stampe"]
-    ObsManager -- "notify()" --> CtrlS3["CtrlS3: Dettaglio Bobine"]
+    Client["PrintLabClient (dati JSON da REST)"] --> Model["Filamento (DTO client-side)"]
+    Model -- "FilamentoEvent (cambio residuo / soglia)" --> ObsManager["ObservationManager (client-side)"]
+    ObsManager -- "aggiorna()" --> CtrlS1["CtrlS1_Panoramica (globale)"]
+    ObsManager -- "aggiorna()" --> CtrlS2["CtrlS2_Stampe (globale)"]
+    ObsManager -- "aggiorna()" --> CtrlS3["CtrlS3_DettaglioBobine (per-filamento)"]
 ```
 
 ### Flusso di Esempio
-1. User salva una stampa che consuma `100g` da una bobina
-2. Handler1 (dalla catena Chain of Responsibility) aggiorna il campo `residuo` nell'entità Filamento
-3. `FilamentoObservable` rileva il cambiamento della proprietà `residuo`
-4. `ObservationManager` notifica tutti gli osservatori registrati
-5. `CtrlS1` aggiorna l'indicatore visivo: se `residuo < soglia_allarme` (default 100g) → mostra icona rossa; se `residuo < 30% * peso_originale` → giallo; altrimenti verde
-6. `CtrlS2` aggiorna la tabella con i nuovi valori di residuo e percentuale
-7. L'utente vede immediatamente il refresh dell'interfaccia con eventuali cambi di colore
+1. L'utente registra una stampa o modifica una bobina; il backend aggiorna `peso_residuo` (RB-1) e verifica la soglia di allarme (RB-4)
+2. Il client JavaFX riceve i dati aggiornati tramite `PrintLabClient` (`GET /filamenti`) come DTO `com.printlab.app.model.Filamento`
+3. I controller registrano/aggiornano le bobine locali e notificano eventuali `FilamentoEvent` attraverso `ObservationManager` (singleton client-side)
+4. `CtrlS1_Panoramica` calcola lo `StatoIndicatore`: `ROSSO` se `peso_residuo < soglia_allarme` (default 100g), `GIALLO` se `peso_residuo < 30% * peso_originale`, `VERDE` altrimenti
+5. L'interfaccia aggiorna i pallini colorati e le progress bar delle bobine in S1/S3
 
 ### Classi di Implementazione
 | Classe | Ruolo | Package |
 |--------|-------|---------|
-| `FilamentoObservable` | Subject: estende entità Filamento, notifica cambiamenti `peso_residuo`/`soglia_allarme` | `com.printlab.model.observable` |
-| `ObservationManager` | Registry centrale: registra/deregistra osservatori, propaga notifiche | `com.printlab.observer` |
-| `FilamentoObserver` | Interface: `onFilamentoChanged(FilamentoEvent event)` | `com.printlab.observer` |
-| `CtrlS1_Panoramica` | Observer: aggiorna dashboard, indicatori stato bobine (rosso/giallo/verde) | `com.printlab.ui.controller` |
-| `CtrlS2_Stampe` | Observer: refresh tabella stampe con nuovi residui/percentuali | `com.printlab.ui.controller` |
-| `CtrlS3_DettaglioBobine` | Observer: aggiorna vista dettaglio, filtri, statistiche materiale | `com.printlab.ui.controller` |
-| `FilamentoEvent` | Evento: contiene `Filamento`, campo modificato, vecchio/nuovo valore | `com.printlab.observer.event` |
+| `Filamento` | Modello DTO client-side (senza JPA) con `isSottoSogliaAllarme()` e `isSottoTrentaPercento()` | `com.printlab.app.model` |
+| `ObservationManager` | Registry centrale client-side (singleton thread-safe): registra/deregistra osservatori e propaga eventi | `com.printlab.app.observer` |
+| `FilamentoObserver` | Interfaccia funzionale: `aggiorna(FilamentoEvent evento)` | `com.printlab.app.observer` |
+| `FilamentoEvent` | Evento: contiene id/nome filamento, `TipoModifica`, campo modificato, vecchio/nuovo valore | `com.printlab.app.observer` |
+| `CtrlS1_Panoramica` | Observer globale: mantiene gli stati indicatore delle bobine per la panoramica S1 | `com.printlab.ui.controller` |
+| `CtrlS2_Stampe` | Observer globale: mantiene gli stati indicatore delle bobine per la vista stampe S2 | `com.printlab.ui.controller` |
+| `CtrlS3_DettaglioBobine` | Observer per-filamento: aggiorna lo stato indicatore della singola bobina in S3 | `com.printlab.ui.controller` |
+| `StatoIndicatore` | Enum stati visivi (`ROSSO`, `GIALLO`, `VERDE`) | `com.printlab.ui.controller` |
 
 ---
 
@@ -127,7 +130,7 @@ flowchart TD
 ### Flusso di Esempio (Salvataggio Stampa)
 1. Su S2 l'utente compila il form e clicca "Salva Stampa"
 2. `S2Controller` invoca in modo asincrono (`EsecutoreAsincrono`) `PrintLabClient.creaStampa(...)`, che esegue `POST /stampe`
-3. `StampaController` delega a `PrintLabFacade.salvaStampa(...)`, che coordina: validazione tramite `ValidationChain` (RB-2, RB-3), salvataggio `Stampa3D` e `StampaFilamento`, aggiornamento automatico `peso_residuo` (RB-1) e notifica allarme (RB-4)
+3. `StampaController` delega a `PrintLabFacade.salvaStampa(...)`, che coordina: validazione tramite `ValidationChain` (RB-2, RB-3), salvataggio `Stampa3D` e `StampaFilamento`, aggiornamento automatico `peso_residuo` (RB-1) e rilevazione bobine sotto soglia (RB-4)
 4. Il backend restituisce la stampa creata (`200 OK`) oppure l'errore specifico (`409` / `422`)
 5. `S2Controller` ricarica i dati aggiornati tramite `PrintLabClient`, aggiorna gli indicatori Observer UI e mostra conferma o errore
 
@@ -143,8 +146,8 @@ flowchart TD
 | `StampaRepository` | Repository: accesso dati JPA per entità Stampa3D | `com.printlab.repository` |
 | `StampaFilamentoRepository` | Repository: accesso dati JPA per entità associazione StampaFilamento | `com.printlab.repository` |
 | `PrintValidationChain` | Chain of Responsibility: validazione RB-1→RB-6 (iniettata nel Facade) | `com.printlab.validation.chain` |
-| `ObservationManager` | Observer registry: notifica UI su cambiamenti filamento (iniettato nel Facade) | `com.printlab.observer` |
-| `LlmDiagnosisService` | Service: orchestra Generatore → Validatore → Revisione per `/api/diagnosis` | `com.printlab.service.llm` |
+| `ObservationManager` | Observer registry client-side: gestisce le notifiche verso i controller UI | `com.printlab.app.observer` |
+| `LlmDiagnosisService` | Service: orchestra Generatore → Validatore → Revisione per `/api/diagnosis` | `com.printlab.llm` |
 
 ---
 
@@ -181,14 +184,14 @@ flowchart TD
 ### Classi di Implementazione
 | Classe | Ruolo | Package |
 |--------|-------|---------|
-| `LlmDiagnosisService` | Orchestratore: coordina ciclo Generatore → Validatore → Revisione (max 2-3 iterazioni) | `com.printlab.service.llm` |
-| `DiagnosisGenerator` | Generatore: chiama API NVIDIA LLM con prompt contestuale (stampa + problema + materiale) | `com.printlab.service.llm` |
-| `DiagnosisValidator` | Validatore/Critico: verifica schema JSON + coerenza parametri vs materiale bobina | `com.printlab.service.llm` |
-| `DiagnosisReflectionLoop` | Ciclo Reflection: gestisce iterazioni, feedback, tentativi massimi, fallback | `com.printlab.service.llm` |
-| `DiagnosisRequest` | DTO input: `stampaId`, `problemaComune`, `materialeFilamento` | `com.printlab.dto.llm` |
-| `DiagnosisResponse` | DTO output strutturato: `problema`, `gravita`, `causePossibili`, `soluzione`, `azioniConsigliate`, `parametriRaccomandati` | `com.printlab.dto.llm` |
-| `DiagnosisFallback` | Fallback amichevole RF-7: messaggio errore localizzato quando LLM non configurato/fallisce | `com.printlab.service.llm` |
-| `NvidiaLlmClient` | Client HTTP: chiamata API NVIDIA, gestione auth, timeout, retry | `com.printlab.client.llm` |
+| `LlmDiagnosisService` | Orchestratore: coordina ciclo Generatore → Validatore → Revisione (max 3 iterazioni) | `com.printlab.llm` |
+| `DiagnosisGenerator` | Generatore: chiama API NVIDIA LLM con prompt contestuale (stampa + problema + materiale) | `com.printlab.llm` |
+| `DiagnosisValidator` | Validatore/Critico: verifica schema JSON + coerenza parametri vs materiale bobina | `com.printlab.llm` |
+| `DiagnosisReflectionLoop` | Ciclo Reflection: gestisce iterazioni, feedback, tentativi massimi, fallback | `com.printlab.llm` |
+| `DiagnosisRequest` | DTO input: `stampaId`, `problemaComune`, `materialeFilamento` | `com.printlab.llm.dto` |
+| `DiagnosisResponse` | DTO output strutturato: `problema`, `gravita`, `causePossibili`, `soluzione`, `azioniConsigliate`, `parametriRaccomandati` | `com.printlab.llm.dto` |
+| `DiagnosisFallback` | Fallback amichevole RF-7: messaggio errore localizzato quando LLM non configurato/fallisce | `com.printlab.llm` |
+| `NvidiaLlmClient` | Client HTTP: chiamata API NVIDIA, gestione auth, timeout, retry | `com.printlab.llm.client` |
 
 ---
 
