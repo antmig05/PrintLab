@@ -45,7 +45,7 @@ public class DiagnosisFallback {
                         "Servizio di diagnosi LLM temporaneamente non disponibile.",
                         "Risposta dell'LLM non valida dopo " + massimoTentativi() + " tentativi."
                 ),
-                "Riprovare pi&ugrave; tardi o contattare l'assistenza.",
+                "Riprovare piu' tardi o contattare l'assistenza.",
                 List.of(
                         "Verificare la configurazione del servizio LLM NVIDIA (chiave API, URL, modello).",
                         "Riprovare la richiesta di diagnosi dalla schermata S1.",

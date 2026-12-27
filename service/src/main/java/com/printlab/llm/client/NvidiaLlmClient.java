@@ -91,7 +91,8 @@ public class NvidiaLlmClient {
                     "model", model,
                     "messages", List.of(Map.of("role", "user", "content", prompt)),
                     "temperature", 0.2,
-                    "max_tokens", 1000
+                    "max_tokens", 10000,
+                    "chat_template_kwargs", Map.of("enable_thinking", false)
             ));
 
             HttpEntity<String> request = new HttpEntity<>(body, headers);
