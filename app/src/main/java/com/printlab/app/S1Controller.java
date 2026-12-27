@@ -17,15 +17,16 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.text.TextFlow;
 import javafx.util.Callback;
 import java.net.URL;
 import java.util.ResourceBundle;
@@ -83,7 +84,10 @@ public class S1Controller implements Initializable {
     private Button btnGeneraDiagnosi;
 
     @FXML
-    private TextArea areaDiagnosi;
+    private ScrollPane scrollDiagnosi;
+
+    @FXML
+    private TextFlow flowDiagnosi;
 
     @FXML
     private Label labelStatoDiagnosi;
@@ -215,11 +219,25 @@ public class S1Controller implements Initializable {
             }
         });
 
-        // Selezione stampa nella tabella
+        // Selezione stampa nella tabella (carica subito eventuale diagnosi già salvata)
         tabellaStampe.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             stampaSelezionata = newVal;
             btnGeneraDiagnosi.setDisable(newVal == null);
+            if (newVal == null) {
+                DiagnosiFormatter.popolaPlaceholder(flowDiagnosi, "Seleziona una stampa per visualizzare o generare una diagnosi AI.");
+                labelStatoDiagnosi.setText("Pronto");
+            } else if (newVal.getLlmDiagnosisJson() != null && !newVal.getLlmDiagnosisJson().isBlank()) {
+                DiagnosiFormatter.popola(flowDiagnosi, newVal.getLlmDiagnosisJson());
+                scrollDiagnosi.setVvalue(0.0);
+                labelStatoDiagnosi.setText("Diagnosi salvata caricata");
+            } else {
+                DiagnosiFormatter.popolaPlaceholder(flowDiagnosi, "Nessuna diagnosi salvata per \"" + newVal.getNome() + "\". Scegli un problema e clicca \"Genera diagnosi\".");
+                labelStatoDiagnosi.setText("Pronto");
+            }
         });
+
+        btnGeneraDiagnosi.setDisable(true);
+        DiagnosiFormatter.popolaPlaceholder(flowDiagnosi, "Seleziona una stampa per visualizzare o generare una diagnosi AI.");
 
         // Popola ComboBox Problema Comune (RF‑14)
         comboProblemaComune.setItems(FXCollections.observableList(List.of(ProblemaComune.values())));
@@ -264,7 +282,8 @@ public class S1Controller implements Initializable {
                                 s.getId(),
                                 s.getNome(),
                                 s.getEsito() != null ? s.getEsito().name() : "-",
-                                s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0"
+                                s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0",
+                                s.getLlmDiagnosisJson()
                             ));
                         }
                         tabellaStampe.setItems(stampeRiepilogo);
@@ -306,7 +325,8 @@ public class S1Controller implements Initializable {
         }
 
         labelStatoDiagnosi.setText("Generando diagnosi...");
-        areaDiagnosi.clear();
+        btnGeneraDiagnosi.setDisable(true);
+        DiagnosiFormatter.popolaPlaceholder(flowDiagnosi, "Generazione diagnosi AI in corso, attendere...");
 
         final long idStampa = stampaSelezionata.getId();
         final ProblemaComune problemaFinale = problema;
@@ -322,8 +342,10 @@ public class S1Controller implements Initializable {
                 Platform.runLater(new java.lang.Runnable() {
                     @Override
                     public void run() {
-                        areaDiagnosi.setText(responseBody);
+                        DiagnosiFormatter.popola(flowDiagnosi, responseBody);
+                        scrollDiagnosi.setVvalue(0.0);
                         labelStatoDiagnosi.setText("Diagnosi ricevuta");
+                        btnGeneraDiagnosi.setDisable(stampaSelezionata == null);
                         // Ricarica la tabella stampe per riflettere llm_diagnosis_json salvato sul backend
                         caricaStampe();
                     }
@@ -339,8 +361,10 @@ public class S1Controller implements Initializable {
                         if (errore != null && !errore.isEmpty()) {
                             messaggio = errore;
                         }
-                        areaDiagnosi.setText(messaggio);
+                        DiagnosiFormatter.popolaErrore(flowDiagnosi, messaggio);
+                        scrollDiagnosi.setVvalue(0.0);
                         labelStatoDiagnosi.setText("Errore API");
+                        btnGeneraDiagnosi.setDisable(stampaSelezionata == null);
                     }
                 });
             }
@@ -352,6 +376,7 @@ public class S1Controller implements Initializable {
      * affinché la pagina rifletta l'esito salvato sul backend).
      */
     private void caricaStampe() {
+        final Long idSelezionato = stampaSelezionata != null ? stampaSelezionata.getId() : null;
         EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<Stampa3D>>() {
             @Override
             public List<Stampa3D> call() throws Exception {
@@ -361,15 +386,24 @@ public class S1Controller implements Initializable {
             @Override
             public void accept(List<Stampa3D> stampe) {
                 javafx.collections.ObservableList<StampaRiepilogo> stampeRiepilogo = FXCollections.observableArrayList();
+                StampaRiepilogo daRiselezionare = null;
                 for (Stampa3D s : stampe) {
-                    stampeRiepilogo.add(new StampaRiepilogo(
+                    StampaRiepilogo riga = new StampaRiepilogo(
                         s.getId(),
                         s.getNome(),
                         s.getEsito() != null ? s.getEsito().name() : "-",
-                        s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0"
-                    ));
+                        s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0",
+                        s.getLlmDiagnosisJson()
+                    );
+                    stampeRiepilogo.add(riga);
+                    if (idSelezionato != null && idSelezionato.equals(s.getId())) {
+                        daRiselezionare = riga;
+                    }
                 }
                 tabellaStampe.setItems(stampeRiepilogo);
+                if (daRiselezionare != null) {
+                    tabellaStampe.getSelectionModel().select(daRiselezionare);
+                }
             }
         }, new java.util.function.Consumer<String>() {
             @Override
@@ -388,12 +422,14 @@ public class S1Controller implements Initializable {
         private final String nome;
         private final String esito;
         private final String pesoTotale;
+        private final String llmDiagnosisJson;
 
-        public StampaRiepilogo(Long id, String nome, String esito, String pesoTotale) {
+        public StampaRiepilogo(Long id, String nome, String esito, String pesoTotale, String llmDiagnosisJson) {
             this.id = id;
             this.nome = nome;
             this.esito = esito;
             this.pesoTotale = pesoTotale;
+            this.llmDiagnosisJson = llmDiagnosisJson;
         }
 
         public Long getId() {
@@ -410,6 +446,10 @@ public class S1Controller implements Initializable {
 
         public String getPesoTotale() {
             return pesoTotale;
+        }
+
+        public String getLlmDiagnosisJson() {
+            return llmDiagnosisJson;
         }
     }
 }

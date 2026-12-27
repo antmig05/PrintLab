@@ -69,11 +69,63 @@
     -fx-background-color: #3fb950;
 }
 
-/* Area output diagnosi JSON */
-.area-diagnosi {
+/* Area output diagnosi formattata (ScrollPane + TextFlow) */
+.diagnosi-scroll {
     -fx-background-color: #0d1117;
-    -fx-text-fill: #f0f6fc;
-    -fx-font-family: "Monospaced", "Courier New", monospace;
+    -fx-background: #0d1117;
+    -fx-border-color: #30363d;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.diagnosi-scroll > .viewport {
+    -fx-background-color: #0d1117;
+}
+
+.diagnosi-flow {
+    -fx-background-color: #0d1117;
+    -fx-padding: 12 12 12 12;
+}
+
+.diagnosi-chiave {
+    -fx-fill: #f85149;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
+.diagnosi-sottochiave {
+    -fx-fill: #ff7b72;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+.diagnosi-valore {
+    -fx-fill: #f0f6fc;
+    -fx-font-size: 12px;
+}
+
+.diagnosi-placeholder {
+    -fx-fill: #8b949e;
+    -fx-font-size: 12px;
+    -fx-font-style: italic;
+}
+
+.diagnosi-gravita-bassa {
+    -fx-fill: #3fb950;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+.diagnosi-gravita-media {
+    -fx-fill: #d29922;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+.diagnosi-gravita-alta {
+    -fx-fill: #f85149;
+    -fx-font-weight: bold;
     -fx-font-size: 12px;
 }
 

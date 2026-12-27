@@ -5,11 +5,12 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.TextFlow?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.S1Controller">
     <left>
@@ -60,7 +61,11 @@
                 <ComboBox fx:id="comboProblemaComune" prefWidth="300.0"/>
                 <Button fx:id="btnGeneraDiagnosi" text="Genera diagnosi" onAction="#handleGeneraDiagnosi" styleClass="accent"/>
                 <Label text="Output diagnosi:" styleClass="card-subtitle"/>
-                <TextArea fx:id="areaDiagnosi" wrapText="true" editable="false" styleClass="area-diagnosi" VBox.vgrow="ALWAYS"/>
+                <ScrollPane fx:id="scrollDiagnosi" fitToWidth="true" styleClass="diagnosi-scroll" VBox.vgrow="ALWAYS">
+                    <content>
+                        <TextFlow fx:id="flowDiagnosi" lineSpacing="4.0" styleClass="diagnosi-flow"/>
+                    </content>
+                </ScrollPane>
                 <Label fx:id="labelStatoDiagnosi" text="Pronto" styleClass="status-label"/>
             </children>
         </VBox>
