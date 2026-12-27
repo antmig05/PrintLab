@@ -1,5 +1,6 @@
 package com.printlab.llm.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.gson.annotations.SerializedName;
 import java.util.List;
 import java.util.Objects;
@@ -23,6 +24,7 @@ public class DiagnosisResponse {
 
     /** Cause possibili del problema. */
     @SerializedName("cause_possibili")
+    @JsonProperty("cause_possibili")
     private List<String> causePossibili;
 
     /** Soluzione consigliata. */
@@ -30,10 +32,12 @@ public class DiagnosisResponse {
 
     /** Azioni consigliate per risolvere/mitigare il problema. */
     @SerializedName("azioni_consigliate")
+    @JsonProperty("azioni_consigliate")
     private List<String> azioniConsigliati;
 
     /** Parametri di stampa raccomandati (temperatura ugello, piatto, ecc.). */
     @SerializedName("parametri_raccomandati")
+    @JsonProperty("parametri_raccomandati")
     private ParametriRaccomandati parametriRaccomandati;
 
     public DiagnosisResponse() {
