@@ -66,23 +66,29 @@
                 <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
             </padding>
             <children>
-                <Label text="Dettaglio e Modifica Bobina" styleClass="card-title"/>
+                <HBox spacing="10.0" alignment="CENTER_LEFT">
+                    <children>
+                        <Label fx:id="labelTitoloForm" text="Nuova Bobina" styleClass="card-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="btnNuovaBobina" text="+ Nuova Bobina" onAction="#handleNuovaBobina" styleClass="button-outlined"/>
+                    </children>
+                </HBox>
                 <GridPane fx:id="gridModifica" hgap="8.0" vgap="8.0">
                     <children>
                         <Label text="Nome:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-                        <TextField fx:id="fieldModNome" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                        <TextField fx:id="fieldModNome" promptText="Es. PLA Nero Matte" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
                         <Label text="Marca:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-                        <TextField fx:id="fieldModMarca" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                        <TextField fx:id="fieldModMarca" promptText="Es. Bambu Lab" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
                         <Label text="Colore:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-                        <TextField fx:id="fieldModColore" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                        <TextField fx:id="fieldModColore" promptText="Es. Nero" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
                         <Label text="Materiale:" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
                         <ComboBox fx:id="comboModMateriale" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
                         <Label text="Peso Originale (g):" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
-                        <TextField fx:id="fieldModPesoOrig" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                        <TextField fx:id="fieldModPesoOrig" promptText="Es. 1000" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
                         <Label text="Peso Residuo (g):" GridPane.columnIndex="0" GridPane.rowIndex="5"/>
-                        <TextField fx:id="fieldModPesoRes" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+                        <TextField fx:id="fieldModPesoRes" promptText="Vuoto = peso originale" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
                         <Label text="Soglia Allarme (g):" GridPane.columnIndex="0" GridPane.rowIndex="6"/>
-                        <TextField fx:id="fieldModSoglia" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+                        <TextField fx:id="fieldModSoglia" promptText="Default 100" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
                     </children>
                     <padding>
                         <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
@@ -90,13 +96,12 @@
                 </GridPane>
                 <HBox spacing="10.0">
                     <children>
-                        <Button fx:id="btnSalvaModifiche" text="Salva Modifiche" onAction="#handleSalvaModifiche" styleClass="accent"/>
+                        <Button fx:id="btnSalvaModifiche" text="Crea Bobina" onAction="#handleSalvaModifiche" styleClass="accent"/>
                         <Button fx:id="btnEliminaBobina" text="Elimina Bobina" onAction="#handleEliminaBobina" styleClass="button-outlined"/>
                         <Button fx:id="btnNuovaStampaDaBobina" text="Nuova Stampa con questa Bobina" onAction="#handleNuovaStampaDaBobina" styleClass="button-outlined"/>
-                        <Region HBox.hgrow="ALWAYS"/>
-                        <Label fx:id="labelMessaggioDettaglio" text="" styleClass="status-label"/>
                     </children>
                 </HBox>
+                <Label fx:id="labelMessaggioDettaglio" text="" wrapText="true" styleClass="status-label"/>
                 <Label text="Statistiche Rapide" styleClass="card-title"/>
                 <HBox spacing="16.0">
                     <children>

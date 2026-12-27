@@ -104,9 +104,43 @@ public class FilamentoService {
 
         validazioneNomeUnivoco(filamento);
 
+        if (filamento.getPesoOriginale() == null
+                || filamento.getPesoOriginale().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Il peso originale deve essere maggiore di 0");
+        }
+
+        if (filamento.getPesoResiduo() == null) {
+            filamento.setPesoResiduo(filamento.getPesoOriginale());
+        }
+
+        if (filamento.getPesoResiduo().compareTo(BigDecimal.ZERO) < 0
+                || filamento.getPesoResiduo().compareTo(filamento.getPesoOriginale()) > 0) {
+            throw new IllegalArgumentException(
+                    "Il peso residuo deve essere compreso tra 0 e il peso originale");
+        }
+
         if (filamento.getSogliaAllarme() == null) {
             filamento.setSogliaAllarme(SOGLIA_ALLARME_DEFAULT);
         }
+
+        // Inizializzazione campi derivati e timestamp prima di save() (richiesti da @NotNull)
+        BigDecimal pesoConsumato = filamento.getPesoOriginale()
+                .subtract(filamento.getPesoResiduo())
+                .max(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+        filamento.setPesoConsumatoTotale(pesoConsumato);
+
+        BigDecimal percentuale = pesoConsumato
+                .divide(filamento.getPesoOriginale(), 6, RoundingMode.HALF_UP)
+                .multiply(new BigDecimal("100"))
+                .setScale(2, RoundingMode.HALF_UP);
+        filamento.setPercentualeUtilizzo(percentuale);
+
+        LocalDateTime now = LocalDateTime.now();
+        if (filamento.getDataCreazione() == null) {
+            filamento.setDataCreazione(now);
+        }
+        filamento.setUltimaModifica(now);
 
         return filamentoRepository.save(filamento);
     }
@@ -168,6 +202,8 @@ public class FilamentoService {
             return false; // bloccato: usato in stampe recenti
         }
 
+        // Rimuove eventuali associazioni storiche (> 30 giorni) per rispettare la FK su stampe_filamento
+        stampaFilamentoRepository.deleteByIdFilamento(id);
         filamentoRepository.deleteById(id);
         return true;
     }

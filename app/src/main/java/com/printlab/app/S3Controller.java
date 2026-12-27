@@ -99,6 +99,12 @@ public class S3Controller implements Initializable {
     private TableColumn<FilamentoRiga, String> colBobineAzioni;
 
     @FXML
+    private Label labelTitoloForm;
+
+    @FXML
+    private Button btnNuovaBobina;
+
+    @FXML
     private GridPane gridModifica;
 
     @FXML
@@ -152,9 +158,6 @@ public class S3Controller implements Initializable {
     private final ObservableList<FilamentoRiga> righeVisibili = FXCollections.observableArrayList();
     private FilamentoRiga rigaSelezionata;
 
-    // Context menu per eliminazione (RF-9, tasto destro sulla riga)
-    private final ContextMenu contextMenu = new ContextMenu();
-
     // ------------------------------------------------------------------
     // Inizializzazione
     // ------------------------------------------------------------------
@@ -183,9 +186,12 @@ public class S3Controller implements Initializable {
                         btnElimina.setOnAction(new javafx.event.EventHandler<javafx.event.ActionEvent>() {
                             @Override
                             public void handle(javafx.event.ActionEvent event) {
-                                FilamentoRiga riga = getItem() != null ? getTableView().getItems().get(getIndex()) : null;
-                                if (riga != null) {
-                                    eliminaBobina(riga.getFilamento().getId());
+                                int idx = getIndex();
+                                if (idx >= 0 && idx < getTableView().getItems().size()) {
+                                    FilamentoRiga riga = getTableView().getItems().get(idx);
+                                    if (riga != null) {
+                                        eliminaBobina(riga.getFilamento().getId());
+                                    }
                                 }
                             }
                         });
@@ -206,14 +212,15 @@ public class S3Controller implements Initializable {
             }
         });
 
-        // Selezione riga: carica il form di modifica
+        // Selezione riga: carica il form di modifica (oppure torna in modalità creazione)
         tabellaBobine.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             rigaSelezionata = newVal;
             btnEliminaBobina.setDisable(newVal == null);
+            btnNuovaStampaDaBobina.setDisable(newVal == null);
             if (newVal != null) {
                 caricaFormModifica(newVal.getFilamento());
             } else {
-                pulisciFormModifica();
+                preparaModalitaCreazione();
             }
         });
 
@@ -232,20 +239,18 @@ public class S3Controller implements Initializable {
                         }
                     }
                 });
-                contextMenu.getItems().setAll(itemElimina);
+                final ContextMenu rowMenu = new ContextMenu();
+                rowMenu.getItems().add(itemElimina);
                 row.contextMenuProperty().bind(
                     javafx.beans.binding.Bindings.when(row.emptyProperty())
                         .then((ContextMenu) null)
-                        .otherwise(contextMenu)
+                        .otherwise(rowMenu)
                 );
                 row.setOnMousePressed(new javafx.event.EventHandler<javafx.scene.input.MouseEvent>() {
                     @Override
                     public void handle(javafx.scene.input.MouseEvent event) {
                         if (event.getButton() == MouseButton.SECONDARY && !row.isEmpty()) {
                             tabellaBobine.getSelectionModel().select(row.getIndex());
-                            rigaSelezionata = row.getItem();
-                            caricaFormModifica(rigaSelezionata.getFilamento());
-                            contextMenu.show(row, event.getScreenX(), event.getScreenY());
                         }
                     }
                 });
@@ -261,6 +266,9 @@ public class S3Controller implements Initializable {
         // Popola combo filtro materiale
         comboFiltroMateriale.setItems(FXCollections.observableArrayList(List.of(Materiale.values())));
         comboModMateriale.setItems(FXCollections.observableArrayList(List.of(Materiale.values())));
+
+        // Parte in modalità creazione nuova bobina (nessuna riga selezionata)
+        preparaModalitaCreazione();
 
         // Carica i dati dal backend appena si apre la schermata
         caricaDati();
@@ -354,6 +362,10 @@ public class S3Controller implements Initializable {
     // ------------------------------------------------------------------
 
     private void caricaFormModifica(Filamento filamento) {
+        if (labelTitoloForm != null) {
+            labelTitoloForm.setText("Dettaglio e Modifica Bobina");
+        }
+        btnSalvaModifiche.setText("Salva Modifiche");
         fieldModNome.setText(filamento.getNome() != null ? filamento.getNome() : "");
         fieldModMarca.setText(filamento.getMarca() != null ? filamento.getMarca() : "");
         fieldModColore.setText(filamento.getColore() != null ? filamento.getColore() : "");
@@ -362,6 +374,19 @@ public class S3Controller implements Initializable {
         fieldModPesoRes.setText(filamento.getPesoResiduo() != null ? filamento.getPesoResiduo().toString() : "");
         fieldModSoglia.setText(filamento.getSogliaAllarme() != null ? filamento.getSogliaAllarme().toString() : "");
         labelMessaggioDettaglio.setText("");
+    }
+
+    private void preparaModalitaCreazione() {
+        rigaSelezionata = null;
+        if (labelTitoloForm != null) {
+            labelTitoloForm.setText("Nuova Bobina");
+        }
+        btnSalvaModifiche.setText("Crea Bobina");
+        btnEliminaBobina.setDisable(true);
+        btnNuovaStampaDaBobina.setDisable(true);
+        pulisciFormModifica();
+        comboModMateriale.setValue(Materiale.PLA);
+        fieldModSoglia.setText("100");
     }
 
     private void pulisciFormModifica() {
@@ -378,6 +403,17 @@ public class S3Controller implements Initializable {
     // ------------------------------------------------------------------
     // Azioni UI
     // ------------------------------------------------------------------
+
+    /**
+     * Gestisce il pulsante "+ Nuova Bobina": deseleziona la tabella e prepara
+     * il form per la registrazione di una nuova bobina (RF-1).
+     */
+    @FXML
+    private void handleNuovaBobina() {
+        tabellaBobine.getSelectionModel().clearSelection();
+        preparaModalitaCreazione();
+        fieldModNome.requestFocus();
+    }
 
     /**
      * Gestisce il pulsante "Applica Filtri".
@@ -399,47 +435,115 @@ public class S3Controller implements Initializable {
     }
 
     /**
-     * Gestisce il pulsante "Salva Modifiche" sulla bobina selezionata (RF-8).
+     * Gestisce il pulsante "Crea Bobina" / "Salva Modifiche" (RF-1 / RF-8).
+     * Se nessuna riga &egrave; selezionata crea una nuova bobina (POST /filamenti),
+     * altrimenti aggiorna la bobina selezionata (PUT /filamenti/{id}).
      */
     @FXML
     private void handleSalvaModifiche() {
-        if (rigaSelezionata == null) {
+        String nome = fieldModNome.getText() != null ? fieldModNome.getText().trim() : "";
+        String marca = fieldModMarca.getText() != null ? fieldModMarca.getText().trim() : "";
+        String colore = fieldModColore.getText() != null ? fieldModColore.getText().trim() : "";
+        Materiale materiale = comboModMateriale.getValue();
+
+        if (nome.isBlank() || marca.isBlank() || colore.isBlank() || materiale == null) {
+            labelMessaggioDettaglio.setText("Compila Nome, Marca, Colore e Materiale");
             return;
         }
 
-        final Filamento filamento = rigaSelezionata.getFilamento();
-
-        filamento.setNome(fieldModNome.getText());
-        filamento.setMarca(fieldModMarca.getText());
-        filamento.setColore(fieldModColore.getText());
-        filamento.setMateriale(comboModMateriale.getValue());
-
-        String pesoOrigTxt = fieldModPesoOrig.getText();
-        filamento.setPesoOriginale(pesoOrigTxt != null && !pesoOrigTxt.isBlank() ? new BigDecimal(pesoOrigTxt) : null);
-
-        String pesoResTxt = fieldModPesoRes.getText();
-        filamento.setPesoResiduo(pesoResTxt != null && !pesoResTxt.isBlank() ? new BigDecimal(pesoResTxt) : null);
-
-        String sogliaTxt = fieldModSoglia.getText();
-        filamento.setSogliaAllarme(sogliaTxt != null && !sogliaTxt.isBlank() ? new BigDecimal(sogliaTxt) : null);
-
-        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<Filamento>() {
-            @Override
-            public Filamento call() throws Exception {
-                return client.aggiornaFilamento(filamento.getId(), filamento);
+        BigDecimal pesoOrig;
+        BigDecimal pesoRes;
+        BigDecimal soglia;
+        try {
+            String pesoOrigTxt = fieldModPesoOrig.getText();
+            if (pesoOrigTxt == null || pesoOrigTxt.isBlank()) {
+                labelMessaggioDettaglio.setText("Il peso originale è obbligatorio");
+                return;
             }
-        }, new java.util.function.Consumer<Filamento>() {
-            @Override
-            public void accept(Filamento aggiornato) {
-                labelMessaggioDettaglio.setText("Bobina aggiornata");
-                caricaDati();
+            pesoOrig = new BigDecimal(pesoOrigTxt.trim().replace(',', '.'));
+            if (pesoOrig.compareTo(BigDecimal.ZERO) <= 0) {
+                labelMessaggioDettaglio.setText("Il peso originale deve essere maggiore di 0");
+                return;
             }
-        }, new java.util.function.Consumer<String>() {
-            @Override
-            public void accept(String errore) {
-                labelMessaggioDettaglio.setText("Errore: " + errore);
+
+            String pesoResTxt = fieldModPesoRes.getText();
+            if (pesoResTxt == null || pesoResTxt.isBlank()) {
+                pesoRes = pesoOrig;
+            } else {
+                pesoRes = new BigDecimal(pesoResTxt.trim().replace(',', '.'));
             }
-        });
+            if (pesoRes.compareTo(BigDecimal.ZERO) < 0 || pesoRes.compareTo(pesoOrig) > 0) {
+                labelMessaggioDettaglio.setText("Il peso residuo deve essere compreso tra 0 e il peso originale");
+                return;
+            }
+
+            String sogliaTxt = fieldModSoglia.getText();
+            if (sogliaTxt == null || sogliaTxt.isBlank()) {
+                soglia = new BigDecimal("100");
+            } else {
+                soglia = new BigDecimal(sogliaTxt.trim().replace(',', '.'));
+                if (soglia.compareTo(BigDecimal.ZERO) < 0) {
+                    labelMessaggioDettaglio.setText("La soglia di allarme non può essere negativa");
+                    return;
+                }
+            }
+        } catch (NumberFormatException e) {
+            labelMessaggioDettaglio.setText("Inserisci valori numerici validi per pesi e soglia");
+            return;
+        }
+
+        final Filamento payload = new Filamento();
+        payload.setNome(nome);
+        payload.setMarca(marca);
+        payload.setColore(colore);
+        payload.setMateriale(materiale);
+        payload.setPesoOriginale(pesoOrig);
+        payload.setPesoResiduo(pesoRes);
+        payload.setSogliaAllarme(soglia);
+
+        if (rigaSelezionata == null) {
+            // Modalità creazione (RF-1)
+            EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<Filamento>() {
+                @Override
+                public Filamento call() throws Exception {
+                    return client.creaFilamento(payload);
+                }
+            }, new java.util.function.Consumer<Filamento>() {
+                @Override
+                public void accept(Filamento creato) {
+                    preparaModalitaCreazione();
+                    labelMessaggioDettaglio.setText("Bobina \"" + creato.getNome() + "\" creata con successo");
+                    caricaDati();
+                }
+            }, new java.util.function.Consumer<String>() {
+                @Override
+                public void accept(String errore) {
+                    labelMessaggioDettaglio.setText("Errore: " + errore);
+                }
+            });
+        } else {
+            // Modalità modifica (RF-8)
+            final Long idDaAggiornare = rigaSelezionata.getFilamento().getId();
+            payload.setId(idDaAggiornare);
+
+            EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<Filamento>() {
+                @Override
+                public Filamento call() throws Exception {
+                    return client.aggiornaFilamento(idDaAggiornare, payload);
+                }
+            }, new java.util.function.Consumer<Filamento>() {
+                @Override
+                public void accept(Filamento aggiornato) {
+                    labelMessaggioDettaglio.setText("Bobina aggiornata");
+                    caricaDati();
+                }
+            }, new java.util.function.Consumer<String>() {
+                @Override
+                public void accept(String errore) {
+                    labelMessaggioDettaglio.setText("Errore: " + errore);
+                }
+            });
+        }
     }
 
     /**
@@ -459,9 +563,8 @@ public class S3Controller implements Initializable {
         }, new java.util.function.Consumer<Void>() {
             @Override
             public void accept(Void unused) {
+                preparaModalitaCreazione();
                 labelMessaggioDettaglio.setText("Bobina eliminata");
-                pulisciFormModifica();
-                rigaSelezionata = null;
                 caricaDati();
             }
         }, new java.util.function.Consumer<String>() {

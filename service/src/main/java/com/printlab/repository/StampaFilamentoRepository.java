@@ -2,6 +2,7 @@ package com.printlab.repository;
 
 import com.printlab.model.StampaFilamento;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -69,7 +70,7 @@ public interface StampaFilamentoRepository extends JpaRepository<StampaFilamento
      * @return numero di associazioni recenti
      */
     @Query(value = """
-        SELECT COUNT(sf) FROM stampe_filamento sf
+        SELECT COUNT(*) FROM stampe_filamento sf
         JOIN stampe_3d s ON s.id = sf.id_stampa
         WHERE sf.id_filamento = :idFilamento
         AND s.data_creazione >= :dataLimite
@@ -78,4 +79,12 @@ public interface StampaFilamentoRepository extends JpaRepository<StampaFilamento
                                   @Param("dataLimite") LocalDateTime dataLimite);
 
     Optional<StampaFilamento> findByIdStampaAndIdFilamento(Long idStampa, Long idFilamento);
+
+    /**
+     * Elimina tutte le associazioni storiche legate a un filamento prima
+     * della cancellazione del filamento stesso (evita violazioni FK).
+     */
+    @Modifying
+    @Query("DELETE FROM StampaFilamento sf WHERE sf.idFilamento = :idFilamento")
+    void deleteByIdFilamento(@Param("idFilamento") Long idFilamento);
 }

@@ -102,9 +102,9 @@ public class App extends Application {
         HBox navbar = new HBox(8.0);
         navbar.getStyleClass().add("navbar");
 
-        btnNavS1 = creaPulsanteNav("S1 Panoramica", "s1", true);
-        btnNavS2 = creaPulsanteNav("S2 Stampe", "s2", false);
-        btnNavS3 = creaPulsanteNav("S3 Bobine", "s3", false);
+        btnNavS1 = creaPulsanteNav("Panoramica", "s1", true);
+        btnNavS2 = creaPulsanteNav("Stampe", "s2", false);
+        btnNavS3 = creaPulsanteNav("Bobine", "s3", false);
 
         navbar.getChildren().addAll(btnNavS1, btnNavS2, btnNavS3);
 
