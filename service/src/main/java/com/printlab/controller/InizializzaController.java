@@ -47,6 +47,7 @@ public class InizializzaController {
         Map<String, Object> record = new LinkedHashMap<>();
         record.put("bobine", result.get("bobine"));
         record.put("stampe", result.get("stampe"));
+        record.put("associazioni", result.get("associazioni"));
 
         Map<String, Object> risposta = new LinkedHashMap<>();
         risposta.put("record", record);

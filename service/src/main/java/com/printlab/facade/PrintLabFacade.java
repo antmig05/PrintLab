@@ -147,7 +147,8 @@ public class PrintLabFacade {
 
         return Map.of(
                 "bobine", Math.toIntExact(filamentoRepository.countFilamenti()),
-                "stampe", Math.toIntExact(stampaRepository.countStampe())
+                "stampe", Math.toIntExact(stampaRepository.countStampe()),
+                "associazioni", Math.toIntExact(stampaFilamentoRepository.count())
         );
     }
 
@@ -385,9 +386,10 @@ public class PrintLabFacade {
         Map<String, Object> record = new LinkedHashMap<>();
         record.put("bobine", Math.toIntExact(filamentoService.countFilamenti()));
         record.put("stampe", Math.toIntExact(stampaService.countStampe()));
+        record.put("associazioni", Math.toIntExact(stampaFilamentoRepository.count()));
 
         Map<String, Object> risultato = new LinkedHashMap<>();
-        risultato.put("stato", "OK");
+        risultato.put("stato", "ok");
         risultato.put("record", record);
         risultato.put("llmConfigurato", nvidiaApiKey != null && !nvidiaApiKey.isBlank());
         return risultato;
