@@ -98,13 +98,18 @@ public class StampaService {
         // ------------------------------------------------------------------
         // 3. Persistenza: stampa, aggiornamento filamenti, associazioni
         // ------------------------------------------------------------------
-        Stampa3D salvata = stampaRepository.save(stampa);
-
         BigDecimal consumoTotale = BigDecimal.ZERO;
-
         for (ValidationContext.FilamentoConsumo consumo : consumi) {
             consumoTotale = consumoTotale.add(consumo.getPesoConsumato());
+        }
+        stampa.setConsumoTotaleFilamento(consumoTotale);
+        if (stampa.getDataCreazione() == null) {
+            stampa.setDataCreazione(LocalDateTime.now());
+        }
 
+        Stampa3D salvata = stampaRepository.save(stampa);
+
+        for (ValidationContext.FilamentoConsumo consumo : consumi) {
             // Il filamento nel contesto &egrave; gi&agrave; stato aggiornato da RB-1 (peso residuo, consumato totale, percentuale)
             Filamento filamento = context.getFilamento(consumo.getIdFilamento());
             filamentoRepository.save(filamento);
@@ -119,8 +124,7 @@ public class StampaService {
             stampaFilamentoRepository.save(associazione);
         }
 
-        salvata.setConsumoTotaleFilamento(consumoTotale);
-        return stampaRepository.save(salvata);
+        return salvata;
     }
 
     // ------------------------------------------------------------------

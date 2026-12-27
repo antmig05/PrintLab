@@ -100,16 +100,15 @@ public class S2Controller implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        tabellaBobineDisponibili.setEditable(true);
+        tabellaBobineDisponibili.getColumns().clear();
+
         // Colonna "Seleziona" con CheckBox
         TableColumn<BobinaRiga, Boolean> colSeleziona = new TableColumn<>("Seleziona");
         colSeleziona.setPrefWidth(80.0);
+        colSeleziona.setEditable(true);
         colSeleziona.setCellValueFactory(cellData -> cellData.getValue().selezionatoProperty());
-        colSeleziona.setCellFactory(new Callback<TableColumn<BobinaRiga, Boolean>, TableCell<BobinaRiga, Boolean>>() {
-            @Override
-            public TableCell<BobinaRiga, Boolean> call(TableColumn<BobinaRiga, Boolean> param) {
-                return new CheckBoxTableCell<>();
-            }
-        });
+        colSeleziona.setCellFactory(CheckBoxTableCell.forTableColumn(colSeleziona));
         tabellaBobineDisponibili.getColumns().add(colSeleziona);
 
         // Colonna "Bobina"
@@ -151,13 +150,14 @@ public class S2Controller implements Initializable {
                     @Override
                     protected void updateItem(String item, boolean empty) {
                         super.updateItem(item, empty);
-                        if (empty || getItem() == null) {
+                        textField.disableProperty().unbind();
+                        if (empty || getIndex() < 0 || getIndex() >= getTableView().getItems().size()) {
                             setGraphic(null);
                             setText(null);
                         } else {
                             BobinaRiga riga = getTableView().getItems().get(getIndex());
                             textField.setText(riga.getPesoConsumatoTexto());
-                            textField.setDisable(!riga.isSelezionato());
+                            textField.disableProperty().bind(riga.selezionatoProperty().not());
                             setGraphic(textField);
                             setText(null);
                         }

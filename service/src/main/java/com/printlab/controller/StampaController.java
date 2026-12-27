@@ -9,6 +9,7 @@ import com.printlab.validation.exception.ValidationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -156,10 +157,10 @@ public class StampaController {
                 richiesta.getNome(),
                 esito,
                 richiesta.getDescrizione(),
-                null, // dataCreazione impostata da @PrePersist
+                null, // dataCreazione impostata da @PrePersist o dal service
                 null, // problemaComune non gestito nella creazione
                 null, // llmDiagnosisJson vuoto alla creazione
-                null  // consumoTotaleFilamento calcolato in fase di salvataggio
+                BigDecimal.ZERO // consumoTotaleFilamento ricalcolato dal service prima del salvataggio
         );
     }
 

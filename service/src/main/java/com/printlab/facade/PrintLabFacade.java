@@ -71,7 +71,7 @@ public class PrintLabFacade {
     private final StampaFilamentoRepository stampaFilamentoRepository;
     private final Gson gson;
 
-    @Value("${nvidia.api.key:}")
+    @Value("${llm.api-key:}")
     private String nvidiaApiKey;
 
     public PrintLabFacade(StampaService stampaService,

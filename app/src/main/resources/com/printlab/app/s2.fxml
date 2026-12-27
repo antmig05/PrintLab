@@ -24,14 +24,7 @@
                 <Label text="Nome stampa:" styleClass="card-subtitle"/>
                 <TextField fx:id="fieldNomeStampa" promptText="Es. Stampa calibrazione XYZ"/>
                 <Label text="Seleziona bobine e peso consumato per ciascuna:" styleClass="card-subtitle"/>
-                <TableView fx:id="tabellaBobineDisponibili" VBox.vgrow="ALWAYS">
-                    <columns>
-                        <TableColumn text="Seleziona" prefWidth="80.0"/>
-                        <TableColumn text="Bobina" prefWidth="160.0"/>
-                        <TableColumn text="Peso Residuo (g)" prefWidth="120.0"/>
-                        <TableColumn text="Peso Consumato (g)" prefWidth="130.0"/>
-                    </columns>
-                </TableView>
+                <TableView fx:id="tabellaBobineDisponibili" VBox.vgrow="ALWAYS"/>
                 <Label text="Esito:" styleClass="card-subtitle"/>
                 <ComboBox fx:id="comboEsito" prefWidth="300.0"/>
                 <Button fx:id="btnSalvaStampa" text="Salva Stampa" onAction="#handleSalvaStampa" styleClass="accent"/>
