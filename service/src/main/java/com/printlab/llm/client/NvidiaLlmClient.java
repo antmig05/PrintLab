@@ -41,7 +41,7 @@ public class NvidiaLlmClient {
     private final RestTemplate restTemplate;
     private final Gson gson;
 
-    @Value("${nvidia.api.key:}")
+    @Value("${llm.api-key:}")
     private String apiKey;
 
     @Value("${llm.base-url:}")

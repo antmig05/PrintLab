@@ -1,4 +1,4 @@
-/service/config/application.properties
+/service/config/
 
 /app/target/
 /service/target/
