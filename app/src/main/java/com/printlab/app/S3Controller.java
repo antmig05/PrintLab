@@ -1,7 +1,7 @@
 package com.printlab.app;
 
-import com.printlab.model.Filamento;
-import com.printlab.model.enums.Materiale;
+import com.printlab.app.model.Filamento;
+import com.printlab.app.model.enums.Materiale;
 import com.printlab.ui.controller.StatoIndicatore;
 import java.io.IOException;
 import java.math.BigDecimal;

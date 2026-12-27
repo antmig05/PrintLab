@@ -1,7 +1,8 @@
 package com.printlab.app;
 
-import com.printlab.model.Filamento;
-import com.printlab.model.enums.EsitoStampa;
+import com.printlab.app.model.Filamento;
+import com.printlab.app.model.Stampa3D;
+import com.printlab.app.model.enums.EsitoStampa;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -82,7 +83,7 @@ public class S2Controller implements Initializable {
     private void applicaPreselezioneFilamento() {
         Filamento filamento = App.prelevaFilamentoPreselezionato();
         if (filamento != null) {
-            selezionaFilamentoInicial(filamento);
+            selezionaFilamentoIniziale(filamento);
         }
     }
 
@@ -249,16 +250,16 @@ public class S2Controller implements Initializable {
                 applicaPreselezioneFilamento();
 
                 // Carica anche le stampe esistenti
-                EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<com.printlab.model.Stampa3D>>() {
+                EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<Stampa3D>>() {
                     @Override
-                    public List<com.printlab.model.Stampa3D> call() throws Exception {
+                    public List<Stampa3D> call() throws Exception {
                         return client.getStampe();
                     }
-                }, new java.util.function.Consumer<List<com.printlab.model.Stampa3D>>() {
+                }, new java.util.function.Consumer<List<Stampa3D>>() {
                     @Override
-                    public void accept(List<com.printlab.model.Stampa3D> stampe) {
+                    public void accept(List<Stampa3D> stampe) {
                         javafx.collections.ObservableList<StampaRiepilogoS2> stampeRiepilogo = FXCollections.observableArrayList();
-                        for (com.printlab.model.Stampa3D s : stampe) {
+                        for (Stampa3D s : stampe) {
                             stampeRiepilogo.add(new StampaRiepilogoS2(
                                 s.getId(),
                                 s.getNome(),
@@ -322,14 +323,14 @@ public class S2Controller implements Initializable {
             return;
         }
 
-        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<com.printlab.model.Stampa3D>() {
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<Stampa3D>() {
             @Override
-            public com.printlab.model.Stampa3D call() throws Exception {
+            public Stampa3D call() throws Exception {
                 return client.creaStampa(nome, esito, "", consumiPerFilamento);
             }
-        }, new java.util.function.Consumer<com.printlab.model.Stampa3D>() {
+        }, new java.util.function.Consumer<Stampa3D>() {
             @Override
-            public void accept(com.printlab.model.Stampa3D stampa) {
+            public void accept(Stampa3D stampa) {
                 labelMessaggio.setText("Stampa salvata con successo");
                 fieldNomeStampa.clear();
                 comboEsito.getSelectionModel().selectFirst();

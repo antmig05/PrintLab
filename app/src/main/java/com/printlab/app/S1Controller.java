@@ -1,14 +1,12 @@
 package com.printlab.app;
 
-import com.printlab.model.Filamento;
-import com.printlab.model.Stampa3D;
-import com.printlab.model.enums.ProblemaComune;
+import com.printlab.app.model.Filamento;
+import com.printlab.app.model.Stampa3D;
+import com.printlab.app.model.enums.ProblemaComune;
 import com.printlab.ui.controller.CtrlS1_Panoramica;
 import com.printlab.ui.controller.StatoIndicatore;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -354,16 +352,16 @@ public class S1Controller implements Initializable {
      * affinché la pagina rifletta l'esito salvato sul backend).
      */
     private void caricaStampe() {
-        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<com.printlab.model.Stampa3D>>() {
+        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<Stampa3D>>() {
             @Override
-            public List<com.printlab.model.Stampa3D> call() throws Exception {
+            public List<Stampa3D> call() throws Exception {
                 return client.getStampe();
             }
-        }, new java.util.function.Consumer<List<com.printlab.model.Stampa3D>>() {
+        }, new java.util.function.Consumer<List<Stampa3D>>() {
             @Override
-            public void accept(List<com.printlab.model.Stampa3D> stampe) {
+            public void accept(List<Stampa3D> stampe) {
                 javafx.collections.ObservableList<StampaRiepilogo> stampeRiepilogo = FXCollections.observableArrayList();
-                for (com.printlab.model.Stampa3D s : stampe) {
+                for (Stampa3D s : stampe) {
                     stampeRiepilogo.add(new StampaRiepilogo(
                         s.getId(),
                         s.getNome(),

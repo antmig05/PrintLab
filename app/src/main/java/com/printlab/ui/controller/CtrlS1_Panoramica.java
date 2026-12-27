@@ -1,9 +1,9 @@
 package com.printlab.ui.controller;
 
-import com.printlab.model.Filamento;
-import com.printlab.observer.FilamentoEvent;
-import com.printlab.observer.FilamentoObserver;
-import com.printlab.observer.ObservationManager;
+import com.printlab.app.model.Filamento;
+import com.printlab.app.observer.FilamentoEvent;
+import com.printlab.app.observer.FilamentoObserver;
+import com.printlab.app.observer.ObservationManager;
 import java.util.HashMap;
 import java.util.Map;
 

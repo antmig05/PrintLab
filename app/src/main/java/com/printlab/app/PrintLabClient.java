@@ -2,11 +2,11 @@ package com.printlab.app;
 
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
-import com.printlab.model.Filamento;
-import com.printlab.model.Stampa3D;
-import com.printlab.model.enums.EsitoStampa;
-import com.printlab.model.enums.Materiale;
-import com.printlab.model.enums.ProblemaComune;
+import com.printlab.app.model.Filamento;
+import com.printlab.app.model.Stampa3D;
+import com.printlab.app.model.enums.EsitoStampa;
+import com.printlab.app.model.enums.Materiale;
+import com.printlab.app.model.enums.ProblemaComune;
 
 import java.io.IOException;
 import java.lang.reflect.Type;

@@ -32,12 +32,6 @@
             <artifactId>gson</artifactId>
             <version>2.10.1</version>
         </dependency>
-        <!-- Backend service (Observer, FilamentoEvent, ObservationManager, FilamentoObservable) -->
-        <dependency>
-            <groupId>com.printlab</groupId>
-            <artifactId>service</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
-        </dependency>
     </dependencies>
     <build>
         <plugins>
