@@ -3,8 +3,6 @@ package com.printlab.app;
 import com.printlab.app.model.Filamento;
 import com.printlab.app.model.Stampa3D;
 import com.printlab.app.model.enums.ProblemaComune;
-import com.printlab.ui.controller.CtrlS1_Panoramica;
-import com.printlab.ui.controller.StatoIndicatore;
 import java.math.BigDecimal;
 import java.util.List;
 import javafx.application.Platform;
@@ -53,8 +51,6 @@ import java.util.ResourceBundle;
  *
  * @see PrintLabClient
  * @see EsecutoreAsincrono
- * @see CtrlS1_Panoramica
- * @see StatoIndicatore
  */
 public class S1Controller implements Initializable {
 
@@ -97,7 +93,6 @@ public class S1Controller implements Initializable {
     // ------------------------------------------------------------------
 
     private final PrintLabClient client = new PrintLabClient();
-    private final CtrlS1_Panoramica ctrlS1 = new CtrlS1_Panoramica();
     private StampaRiepilogo stampaSelezionata;
 
     // ------------------------------------------------------------------
@@ -177,11 +172,11 @@ public class S1Controller implements Initializable {
                             setGraphic(null);
                             setText(null);
                         } else {
-                            StatoIndicatore stato = ctrlS1.getStato(item.getId());
+                            String stato = item.getStatoIndicatore();
                             Color colore;
-                            if (stato == StatoIndicatore.ROSSO) {
+                            if ("ROSSO".equals(stato)) {
                                 colore = Color.RED;
-                            } else if (stato == StatoIndicatore.GIALLO) {
+                            } else if ("GIALLO".equals(stato)) {
                                 colore = Color.ORANGE;
                             } else {
                                 colore = Color.GREEN;
@@ -199,9 +194,9 @@ public class S1Controller implements Initializable {
                             }
                             progressBar.setProgress(progresso);
                             progressBar.getStyleClass().removeAll("progress-ro", "progress-gy", "progress-ve");
-                            if (stato == StatoIndicatore.ROSSO) {
+                            if ("ROSSO".equals(stato)) {
                                 progressBar.getStyleClass().add("progress-ro");
-                            } else if (stato == StatoIndicatore.GIALLO) {
+                            } else if ("GIALLO".equals(stato)) {
                                 progressBar.getStyleClass().add("progress-gy");
                             } else {
                                 progressBar.getStyleClass().add("progress-ve");
@@ -261,11 +256,6 @@ public class S1Controller implements Initializable {
             @Override
             public void accept(List<Filamento> filamenti) {
                 listFilamenti.setItems(FXCollections.observableArrayList(filamenti));
-
-                // Aggiorna indicatori S1
-                for (Filamento f : filamenti) {
-                    ctrlS1.aggiornaFilamento(f);
-                }
 
                 // Carica anche le stampe
                 EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<List<Stampa3D>>() {

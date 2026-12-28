@@ -52,50 +52,7 @@ flowchart TD
 
 ---
 
-## 2. Observer - Allerta Livello Basso Filamento con Refresh GUI (Lato Client)
-
-### Pattern Adottato
-**Observer (Osservatore)**
-
-### Perché è stato scelto
-Il pattern Observer è stato scelto sul **lato client JavaFX (`app`)** per gestire gli indicatori di allerta del basso livello delle bobine senza accoppiare direttamente le schermate tra loro e mantenendo la separazione client-server (il backend Spring Boot e il client JavaFX girano in due JVM distinte e comunicano esclusivamente via REST/HTTP JSON). Il pattern permette:
-- decoupling tra i dati delle bobine caricati via REST (`com.printlab.app.model.Filamento`) e lo stato visivo degli indicatori UI;
-- notifiche strutturate tramite `ObservationManager` verso osservatori globali (`CtrlS1_Panoramica`, `CtrlS2_Stampe`) e per-filamento (`CtrlS3_DettaglioBobine`);
-- calcolo centralizzato degli indicatori visivi previsti da RF-12, RF-13 e RB-4 (rosso < soglia allarme, giallo < 30% del peso originale, verde altrimenti).
-
-### Diagramma del Pattern
-
-```mermaid
-flowchart TD
-    Client["PrintLabClient (dati JSON da REST)"] --> Model["Filamento (DTO client-side)"]
-    Model -- "FilamentoEvent (cambio residuo / soglia)" --> ObsManager["ObservationManager (client-side)"]
-    ObsManager -- "aggiorna()" --> CtrlS1["CtrlS1_Panoramica (globale)"]
-    ObsManager -- "aggiorna()" --> CtrlS2["CtrlS2_Stampe (globale)"]
-    ObsManager -- "aggiorna()" --> CtrlS3["CtrlS3_DettaglioBobine (per-filamento)"]
-```
-
-### Flusso di Esempio
-1. L'utente registra una stampa o modifica una bobina; il backend aggiorna `peso_residuo` (RB-1) e verifica la soglia di allarme (RB-4)
-2. Il client JavaFX riceve i dati aggiornati tramite `PrintLabClient` (`GET /filamenti`) come DTO `com.printlab.app.model.Filamento`
-3. I controller registrano/aggiornano le bobine locali e notificano eventuali `FilamentoEvent` attraverso `ObservationManager` (singleton client-side)
-4. `CtrlS1_Panoramica` calcola lo `StatoIndicatore`: `ROSSO` se `peso_residuo < soglia_allarme` (default 100g), `GIALLO` se `peso_residuo < 30% * peso_originale`, `VERDE` altrimenti
-5. L'interfaccia aggiorna i pallini colorati e le progress bar delle bobine in S1/S3
-
-### Classi di Implementazione
-| Classe | Ruolo | Package |
-|--------|-------|---------|
-| `Filamento` | Modello DTO client-side (senza JPA) con `isSottoSogliaAllarme()` e `isSottoTrentaPercento()` | `com.printlab.app.model` |
-| `ObservationManager` | Registry centrale client-side (singleton thread-safe): registra/deregistra osservatori e propaga eventi | `com.printlab.app.observer` |
-| `FilamentoObserver` | Interfaccia funzionale: `aggiorna(FilamentoEvent evento)` | `com.printlab.app.observer` |
-| `FilamentoEvent` | Evento: contiene id/nome filamento, `TipoModifica`, campo modificato, vecchio/nuovo valore | `com.printlab.app.observer` |
-| `CtrlS1_Panoramica` | Observer globale: mantiene gli stati indicatore delle bobine per la panoramica S1 | `com.printlab.ui.controller` |
-| `CtrlS2_Stampe` | Observer globale: mantiene gli stati indicatore delle bobine per la vista stampe S2 | `com.printlab.ui.controller` |
-| `CtrlS3_DettaglioBobine` | Observer per-filamento: aggiorna lo stato indicatore della singola bobina in S3 | `com.printlab.ui.controller` |
-| `StatoIndicatore` | Enum stati visivi (`ROSSO`, `GIALLO`, `VERDE`) | `com.printlab.ui.controller` |
-
----
-
-## 3. Facade - Interfaccia Unica per le 3 UI
+## 2. Facade - Interfaccia Unica per le 3 UI
 
 ### Pattern Adottato
 **Facade (Façade)**
@@ -132,7 +89,7 @@ flowchart TD
 2. `S2Controller` invoca in modo asincrono (`EsecutoreAsincrono`) `PrintLabClient.creaStampa(...)`, che esegue `POST /stampe`
 3. `StampaController` delega a `PrintLabFacade.salvaStampa(...)`, che coordina: validazione tramite `ValidationChain` (RB-2, RB-3), salvataggio `Stampa3D` e `StampaFilamento`, aggiornamento automatico `peso_residuo` (RB-1) e rilevazione bobine sotto soglia (RB-4)
 4. Il backend restituisce la stampa creata (`200 OK`) oppure l'errore specifico (`409` / `422`)
-5. `S2Controller` ricarica i dati aggiornati tramite `PrintLabClient`, aggiorna gli indicatori Observer UI e mostra conferma o errore
+5. `S2Controller` ricarica i dati aggiornati tramite `PrintLabClient` e mostra conferma o errore
 
 ### Classi di Implementazione
 | Classe | Ruolo | Package |
@@ -146,12 +103,14 @@ flowchart TD
 | `StampaRepository` | Repository: accesso dati JPA per entità Stampa3D | `com.printlab.repository` |
 | `StampaFilamentoRepository` | Repository: accesso dati JPA per entità associazione StampaFilamento | `com.printlab.repository` |
 | `PrintValidationChain` | Chain of Responsibility: validazione RB-1→RB-6 (iniettata nel Facade) | `com.printlab.validation.chain` |
-| `ObservationManager` | Observer registry client-side: gestisce le notifiche verso i controller UI | `com.printlab.app.observer` |
 | `LlmDiagnosisService` | Service: orchestra Generatore → Validatore → Revisione per `/api/diagnosis` | `com.printlab.llm` |
+
+### Nota architetturale: rimozione del pattern Observer (lato client)
+Il pattern Observer lato client (`ObservationManager`, `FilamentoObserver`, `FilamentoEvent` e i controller `CtrlS*`) è stato rimosso in seguito al disaccoppiamento client-server REST. Le schermate JavaFX ricaricano già i dati dal backend via `PrintLabClient` a ogni cambio di vista e dopo ogni scrittura, rendendo ridondanti le notifiche push. La regola RB-4 (allarme basso livello filamento) è ora risolta lato backend tramite `Rb4Handler` nella Chain of Responsibility e lato client tramite il metodo `Filamento.getStatoIndicatore()` (che restituisce `"ROSSO"`, `"GIALLO"` o `"VERDE"`) usato nella cell factory della schermata S1 (`S1Controller`), mentre `S3Controller` usa `isSottoSogliaAllarme()` per il conteggio delle bobine sotto soglia nelle statistiche rapide.
 
 ---
 
-## 4. Reflection - Validazione e Revisione della Diagnosi LLM
+## 3. Reflection - Validazione e Revisione della Diagnosi LLM
 
 ### Pattern Adottato
 **Reflection (Agentic Design Pattern)**
@@ -195,22 +154,21 @@ flowchart TD
 
 ---
 
-## 5. Summary dei Pattern Adottati
+## 4. Summary dei Pattern Adottati
 
 | Pattern | Area di Applicazione | Beneficio Principale |
 |---------|---------------------|---------------------|
 | **Chain of Responsibility** | Validazione regole RB-1 a RB-6 prima del salvataggio stampa | Validazione a catena con errori specifici (422, 409) e facile estendibilità |
-| **Observer** | Cambiamenti `peso_residuo` nelle bobine | Refresh GUI automatico, decoupling modello-vista, notifiche in tempo reale |
 | **Facade** | Interazione tra JavaFX UI (S1, S2, S3) e backend Spring | Unified interface, nasconde complessità, controller più puliti |
 | **Reflection** | Diagnosi AI su `POST /api/diagnosis` (RF-5, RF-6, RF-14) | Output JSON valido e parametri coerenti col materiale tramite ciclo di verifica e revisione |
 
 ---
 
-## 6. Diagramma Complessivo del Sistema
+## 5. Diagramma Complessivo del Sistema
 
 ```mermaid
 flowchart TD
-    UI["Interfacce Utente JavaFX (S1, S2, S3)"] --> Controller["Controller JavaFX + Observer UI"]
+    UI["Interfacce Utente JavaFX (S1, S2, S3)"] --> Controller["Controller JavaFX"]
     Controller --> Client["PrintLabClient (Client Facade HTTP)"]
     Client -- "REST API" --> Facade["PrintLabFacade (Backend Facade)"]
     Facade --> Servizi["Servizi Spring Boot (Chain of Responsibility + Reflection LLM)"]

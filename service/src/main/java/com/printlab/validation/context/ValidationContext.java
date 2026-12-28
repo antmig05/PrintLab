@@ -120,9 +120,9 @@ public class ValidationContext {
     // ----------------------------------------------------------------------
 
     /**
-     * Registra un filamento il cui residuo &egrave; sceso sotto la soglia di allarme.
-     * Utilizzato da {@link Rb4Handler} per tracciare le bobine da notificare
-     * tramite {@code ObservationManager} (Fase 4 - pattern Observer).
+     * Registra un filamento il cui residuo &egrave; sceso sotto la soglia di allarme (RB-4).
+     * Utilizzato da {@link Rb4Handler} per tracciare le bobine da segnalare
+     * come in allarme livello basso.
      *
      * @param idFilamento id della bobina sotto soglia
      */

@@ -136,6 +136,8 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 - **RB**: RB-4 (consumo eventi per UI)
 - **Sessione**: 1
 
+> **Nota di stato (refactoring)**: La Fase 4 è stata implementata inizialmente (package `com.printlab.app.observer` e controller `CtrlS*` in `com.printlab.ui.controller`) ma è stata poi rimossa in refactoring dopo il disaccoppiamento client-server REST. Le schermate JavaFX ricaricano i dati dal backend via `PrintLabClient` a ogni cambio di vista e dopo ogni scrittura, rendendo ridondanti le notifiche Observer. La regola RB-4 è ora gestita tramite `Rb4Handler` (backend, Chain of Responsibility) e `Filamento.getStatoIndicatore()` (client, calcolo diretto negli indicatori visivi).
+
 ---
 
 ## FASE 5: Pattern Facade - Interfaccia Unificata
@@ -356,19 +358,19 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 - **RB**: RB-1, RB-2, RB-3, RB-4, RB-5, RB-6
 - **Sessione**: 1
 
-### Task 10.4 - Test Unitari JavaFX (UI Controllers + Facade + Observer) - Eseguiti in `/app`
-- **Descrizione**: Scrivere test JUnit 5 + TestFX per il modulo JavaFX (`/app`), **diversi dai test Spring Boot**, **tutti SENZA connessione al modello linguistico NVIDIA** (mock `PrintLabFacade`/`LlmDiagnosisService`):
-  - **Controller UI**: `CtrlS1_Panoramica`, `CtrlS2_Stampe`, `CtrlS3_DettaglioBobine` - test interazioni utente (click, input, navigazione)
-  - **Facade**: `PrintLabFacade` - test metodi `caricaFilamenti()`, `salvaStampa()`, `cercaStampe()`, `eliminaBobina()`, `ottieniConsumoMateriale()`, `ottieniPercentualeFilamento()` con mock dei service
-  - **Observer Pattern**: Verificare che `ObservationManager` notifichi correttamente i 3 controller (S1, S2, S3) quando `peso_residuo` cambia, e che gli indicatori visivi si aggiornino (rosso < soglia, giallo < 30%, verde ok)
+### Task 10.4 - Test Unitari JavaFX (UI Controllers + Client Facade) - Eseguiti in `/app`
+- **Descrizione**: Scrivere test JUnit 5 + TestFX per il modulo JavaFX (`/app`), **diversi dai test Spring Boot**, **tutti SENZA connessione al modello linguistico NVIDIA** (mock `PrintLabClient`):
+  - **Controller UI**: `S1Controller`, `S2Controller`, `S3Controller` - test interazioni utente (click, input, navigazione)
+  - **Client Facade**: `PrintLabClient` - test metodi `getFilamenti()`, `creaStampa()`, `eliminaFilamento()`, `cercaStampe()`, `generaDiagnosi()` con mock del backend
+  - **Indicatori visivi (RB-4)**: Verificare che il calcolo dello stato indicatore su `Filamento.getStatoIndicatore()` restituisca correttamente `ROSSO` (< soglia), `GIALLO` (< 30% originale), `VERDE` (ok)
   - **Validazione UI**: Test validazione inline RB-2 nel form S2 (messaggio errore se peso > residuo)
   - **Navigazione**: Test passaggio dati tra schermate (es. S3 click bobina → apre S2 per nuova stampa)
   - **Inizializzazione DB bottone**: Test click "Inizializza DB" in S1 invoca endpoint e mostra messaggio conferma
   - **Diagnosi AI colonna S1**: Test selezione problema RF-14, click "Genera diagnosi", visualizzazione JSON (con **mock LLM** che restituisce risposta simulata)
   - **Esecuzione**: `cd /app && mvn test`
-- **File da creare**: Test in `/app/src/test/java/com.printlab.ui.controller`, `com.printlab.facade`, `com.printlab.observer`
+- **File da creare**: Test in `/app/src/test/java/com.printlab.app`
 - **RF**: RF-1, RF-2, RF-3, RF-4, RF-5, RF-6, RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14, RF-15, RF-16
-- **RB**: RB-1, RB-2, RB-3, RB-4, RB-5, RB-6 (testati via UI/Facade)
+- **RB**: RB-1, RB-2, RB-3, RB-4, RB-5, RB-6 (testati via UI/Client Facade)
 - **Sessione**: 2
 
 ### Task 10.5 - Test Manuale End-to-End (Checklist)
@@ -416,7 +418,7 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 2. **Enum distinti**: `EsitoStampa` (9 valori) ≠ `ProblemaComune` (8 valori RF-14) — non confonderli
 3. **Entità StampaFilamento**: Mai rimuoverla, è il ponte per multi-bobina per stampa e statistiche materiale (RB-5)
 4. **Codici errore API**: 422 per RB-2, 409 per RB-3, 400 per validazione input, 404 per not found
-5. **Observer**: Tutti e 3 i controller (S1, S2, S3) devono implementare `FilamentoObserver` e reagire a cambiamenti `peso_residuo`
+5. **Observer**: Il pattern Observer lato client è stato rimosso in refactoring dopo il disaccoppiamento REST. La regola RB-4 è gestita da `Rb4Handler` (backend) e da `Filamento.getStatoIndicatore()` / `isSottoSogliaAllarme()` (client).
 6. **Facade**: Tutta la logica di coordinamento passa per `PrintLabFacade` — i controller UI non chiamano direttamente repository/service
 7. **LLM Reflection**: Max 2-3 iterazioni, fallback amichevole sempre gestito (RF-7)
 

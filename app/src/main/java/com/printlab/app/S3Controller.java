@@ -2,7 +2,6 @@ package com.printlab.app;
 
 import com.printlab.app.model.Filamento;
 import com.printlab.app.model.enums.Materiale;
-import com.printlab.ui.controller.StatoIndicatore;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -45,7 +44,6 @@ import java.util.ResourceBundle;
  *
  * @see PrintLabClient
  * @see EsecutoreAsincrono
- * @see StatoIndicatore
  */
 public class S3Controller implements Initializable {
 

@@ -22,10 +22,6 @@ import java.time.LocalDateTime;
  * L'aggiornamento avviene sugli oggetti {@link Filamento} già recuperati nel
  * contesto; la persistenza sul database spetta al service chiamante (tramite
  * i repository) dopo l'esecuzione completa della catena.
- * <p>
- * Dopo l'aggiornamento, l'handler predispone il contesto per l'emissione
- * dell'evento Observer RB-4 (notifica livello basso filamento), che sar&agrave;
- * gestita a partire dalla Fase 4 (pattern Observer).
  *
  * @see ValidationHandler
  * @see ValidationContext
@@ -83,13 +79,5 @@ public class Rb1Handler implements ValidationHandler {
         // Segna il contesto come validato: RB-1 è l'ultimo handler di mutazione
         // prima di RB-4 (che solo osserva, non modifica).
         context.setValidato(true);
-
-        // ------------------------------------------------------------------
-        // Gancio per l'evento Observer RB-4 (Fase 4 - pattern Observer).
-        // Quando ObservationManager sarà implementato, qui verr&agrave;
-        // notificato il cambiamento di peso_residuo per ogni filamento
-        // affinché i controller UI (S1, S2, S3) aggiornino gli indicatori
-        // visivi (rosso < soglia, giallo < 30%, verde ok).
-        // ------------------------------------------------------------------
     }
 }
