@@ -4,12 +4,12 @@ Applicazione distribuita per la gestione di bobine di filamento per stampa 3D e 
 
 ## Comandi
 
-Avvio del servizio (porta `8080`):
+Avvio del servizio:
 ```bash
 cd service && mvn spring-boot:run
 ```
 
-Avvio dell'applicazione JavaFX (richiede il servizio attivo):
+Avvio dell'applicazione JavaFX:
 ```bash
 cd app && mvn javafx:run
 ```
@@ -17,7 +17,7 @@ cd app && mvn javafx:run
 ### Per unit test in entrambi i moduli
 
 ```bash
-cd servide && mvn test
+cd service && mvn test
 ```
 
 ```bash
@@ -26,4 +26,4 @@ cd app && mvn test
 
 ## Creazione del file `application.properties` per l'api-key
 
-- Creare un file chiamato `application.properties` dentro la cartella `/service/config`, con all'interno `llm.api-key:...`
+- Creare un file chiamato `application.properties` dentro la cartella `/service/config`, con all'interno `llm.api-key=...`
