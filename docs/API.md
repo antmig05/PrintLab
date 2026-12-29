@@ -1,6 +1,6 @@
 # API REST: Endpoints del Servizio
 
-Questo documento descrive tutti gli endpoint REST dell'applicazione PrintLab, i loro formati di richiesta/risposta, i codici di errore e gli esempi di invocazione con curl.
+Questo documento descrive tutti gli endpoint REST dell'applicazione PrintLab, i loro formati di richiesta/risposta, i codici di errore e gli esempi di invocazione con curl. I formati JSON sono allineati alle serializzazioni reali dei controller Spring Boot (Jackson) e del client JavaFX (Gson).
 
 ---
 
@@ -17,8 +17,9 @@ Restituisce lo stato del servizio, il conteggio dei record e verifica la configu
 {
   "stato": "ok",
   "record": {
-    "bobine": 5,
-    "stampe": 12
+    "bobine": 13,
+    "stampe": 12,
+    "associazioni": 25
   },
   "llmConfigurato": true
 }
@@ -29,19 +30,20 @@ Restituisce lo stato del servizio, il conteggio dei record e verifica la configu
 {
   "stato": "ok",
   "record": {
-    "bobine": 5,
-    "stampe": 12
+    "bobine": 13,
+    "stampe": 12,
+    "associazioni": 25
   },
   "llmConfigurato": false
 }
 ```
 
 **Codici di errore:**
-- `200 OK` - Restituito sempre, anche se la chiave API è mancante (llmConfigurato sarà false)
+- `200 OK` - Restituito sempre, anche se la chiave API è mancante (`llmConfigurato` sarà `false`)
 
 **Esempio curl:**
 ```bash
-curl -i GET http://localhost:8080/health
+curl -i http://localhost:8080/health
 ```
 
 ---
@@ -49,7 +51,7 @@ curl -i GET http://localhost:8080/health
 ## 2. Inizializzazione Database
 
 ### POST /inizializza
-Popola o re-popola il database con dati di partenza dal file `data/initial-data.json`.
+Popola o re-popola il database con dati di partenza dal file `data/initial-data.json`. Invocato dal pulsante "Inizializza DB" in S1.
 
 **Request:**
 - Nessun corpo richiesto
@@ -58,8 +60,9 @@ Popola o re-popola il database con dati di partenza dal file `data/initial-data.
 ```json
 {
   "record": {
-    "bobine": 3,
-    "stampe": 5
+    "bobine": 13,
+    "stampe": 12,
+    "associazioni": 25
   }
 }
 ```
@@ -69,20 +72,23 @@ Popola o re-popola il database con dati di partenza dal file `data/initial-data.
 - *Nessun altro codice: l'endpoint restituisce sempre 200*
 
 **Nota sulle modalità di inizializzazione:**
-- **Inizializzazione all'avvio (AUTOMATICA)**: All'avvio di Spring Boot, il sistema verifica lo stato del database:
+- **Inizializzazione all'avvio (AUTOMATICA)**: All'avvio di Spring Boot (`DatabaseInitializer`), il sistema verifica lo stato del database:
   - Se il database **NON ESISTE**: lo crea (schema + tabelle) e lo popola con i dati di esempio da `data/initial-data.json`.
   - Se il database **ESISTE ED È VUOTO** (nessun record in `Filamento`): lo popola con i dati di esempio da `data/initial-data.json`.
   - Se il database **ESISTE E HA DATI**: l'operazione viene **lasciata invariata** per proteggere le personalizzazioni dell'utente.
-- **Bottone manuale "Inizializza DB" (MANUALE)**: Cancella **tutti** i dati presenti nel database e li ricarica dai dati di esempio. Se il database non esiste viene creato. Questa operazione sovrascrive qualsiasi dato esistente.
+- **Bottone manuale "Inizializza DB" (MANUALE)**: Cancella **tutti** i dati presenti nel database (tutte le tabelle: `StampaFilamento`, `Stampa3D`, `Filamento`) e li ricarica dai dati di esempio. Se il database non esiste viene creato. Questa operazione sovrascrive qualsiasi dato esistente e restituisce sempre 200 OK.
 
 **Esempio curl:**
 ```bash
 curl -i -X POST http://localhost:8080/inizializza
 ```
+
+---
+
 ## 3. Diagnosi LLM
 
 ### POST /api/diagnosis
-Accetta l'ID di una stampa e il problema comune selezionato, chiama l'LLM NVIDIA e restituisce un JSON strutturato.
+Accetta l'ID di una stampa e il problema comune selezionato, chiama l'LLM NVIDIA tramite il ciclo Reflection (Generatore → Validatore → revisione) e restituisce un JSON strutturato.
 
 **Request:**
 ```json
@@ -93,22 +99,31 @@ Accetta l'ID di una stampa e il problema comune selezionato, chiama l'LLM NVIDIA
 ```
 
 **Codici di errore:**
-- `200 OK` - Diagnosi riuscita
-- `500 Internal Server Error` - LLM non configurato o errore nella chiamata API
+- `200 OK` - Diagnosi riuscita (diagnosi strutturata o fallback strutturato amichevole, RF-7)
+- `500 Internal Server Error` - Chiave API NVIDIA non configurata o errore nella chiamata API
 
-**Response (successo):**
+**Response (successo - diagnosi strutturata):**
 ```json
 {
   "problema": "Warping",
   "gravita": "Alta",
-  "cause_possible": ["Piattaforma non livellata, temperatura eccessiva, adesione insufficiente"],
+  "cause_possibili": ["Piattaforma non livellata", "Temperatura eccessiva", "Adesione insufficiente"],
   "soluzione": "Livellare la piattaforma, utilizzare un adesivo (spray stick, kapton), ridurre la temperatura della prima ripresa",
   "azioni_consigliate": ["Livellare il letto prima di ogni stampa, aumentare l'adesione con una brim", "Ridurre la temperatura di stampa del 5-10°C"],
-  "parametri_raccomandati": {"temperatura": 200, "velocità_ripresa": 30, "adesione": "brim a 10mm"}
+  "parametri_raccomandati": {
+    "temperatura_ugello": "200-210°C",
+    "temperatura_piatto": "50-60°C",
+    "velocita_stampa": "50 mm/s",
+    "raffreddamento": "30%",
+    "adesione_piatto": "brim"
+  }
 }
 ```
 
-**Response (errore - LLM non configurato):**
+**Response (fallback strutturato, RF-7 - diagnostica non disponibile dopo esaurimento iterazioni):**
+Stesso schema della risposta di successo, con `problema` = "Diagnosi non disponibile", `gravita` = "Sconosciuta", cause generiche e parametri valorizzati a "non disponibile".
+
+**Response (errore - chiave API non configurata):**
 ```json
 {
   "errore": "Servizio di diagnosi non configurato. Impostare la chiave API NVIDIA nel file di configurazione."
@@ -141,12 +156,12 @@ Restituisce l'elenco di tutte le bobine di filamento registrate.
     "marca": "Hatchbox",
     "colore": "Naturale",
     "materiale": "PLA",
-    "peso_originale": 1000,
-    "peso_residuo": 450,
-    "peso_consumato_totale": 550,
-    "percentuale_utilizzo": 55.0,
-    "soglia_allarme": 100,
-    "data_creazione": "2026-12-17T10:30:00"
+    "pesoOriginale": 1000,
+    "pesoResiduo": 450,
+    "pesoConsumatoTotale": 550,
+    "percentualeUtilizzo": 55.0,
+    "sogliaAllarme": 100,
+    "dataCreazione": "2026-12-17T10:30:00"
   }
 ]
 ```
@@ -156,7 +171,7 @@ Restituisce l'elenco di tutte le bobine di filamento registrate.
 
 **Esempio curl:**
 ```bash
-curl -i GET http://localhost:8080/filamenti
+curl -i http://localhost:8080/filamenti
 ```
 
 ---
@@ -171,8 +186,8 @@ Registra una nuova bobina di filamento.
   "marca": "Sunlu",
   "colore": "Rosso",
   "materiale": "PLA",
-  "peso_originale": 2000,
-  "soglia_allarme": 100
+  "pesoOriginale": 2000,
+  "sogliaAllarme": 100
 }
 ```
 
@@ -184,12 +199,13 @@ Registra una nuova bobina di filamento.
   "marca": "Sunlu",
   "colore": "Rosso",
   "materiale": "PLA",
-  "peso_originale": 2000,
-  "peso_residuo": 2000,
-  "peso_consumato_totale": 0,
-  "percentuale_utilizzo": 0.0,
-  "soglia_allarme": 100,
-  "data_creazione": "2026-12-17T10:30:00"
+  "pesoOriginale": 2000,
+  "pesoResiduo": 2000,
+  "pesoConsumatoTotale": 0,
+  "percentualeUtilizzo": 0.0,
+  "sogliaAllarme": 100,
+  "dataCreazione": "2026-12-17T10:30:00",
+  "ultimaModifica": "2026-12-17T10:30:00"
 }
 ```
 
@@ -201,7 +217,7 @@ Registra una nuova bobina di filamento.
 ```bash
 curl -i -X POST http://localhost:8080/filamenti \
      -H "Content-Type: application/json" \
-     -d '{"nome": "PLA Rosso 2kg", "marca": "Sunlu", "colore": "Rosso", "materiale": "PLA", "peso_originale": 2000, "soglia_allarme": 100}'
+     -d '{"nome": "PLA Rosso 2kg", "marca": "Sunlu", "colore": "Rosso", "materiale": "PLA", "pesoOriginale": 2000, "sogliaAllarme": 100}'
 ```
 
 ---
@@ -220,13 +236,13 @@ Restituisce i dettagli di una specifica bobina di filamento.
   "marca": "Hatchbox",
   "colore": "Naturale",
   "materiale": "PLA",
-  "peso_originale": 1000,
-  "peso_residuo": 450,
-  "peso_consumato_totale": 550,
-  "percentuale_utilizzo": 55.0,
-  "soglia_allarme": 100,
-  "data_creazione": "2026-12-17T10:30:00",
-  "ultima_modifica": "2026-12-17T14:20:00"
+  "pesoOriginale": 1000,
+  "pesoResiduo": 450,
+  "pesoConsumatoTotale": 550,
+  "percentualeUtilizzo": 55.0,
+  "sogliaAllarme": 100,
+  "dataCreazione": "2026-12-17T10:30:00",
+  "ultimaModifica": "2026-12-17T14:20:00"
 }
 ```
 
@@ -235,7 +251,7 @@ Restituisce i dettagli di una specifica bobina di filamento.
 
 **Esempio curl:**
 ```bash
-curl -i GET http://localhost:8080/filamenti/1
+curl -i http://localhost:8080/filamenti/1
 ```
 
 ---
@@ -250,8 +266,8 @@ Modifica una bobina di filamento esistente.
   "marca": "Hatchbox",
   "colore": "Naturale",
   "materiale": "PLA",
-  "peso_originale": 1000,
-  "soglia_allarme": 50
+  "pesoOriginale": 1000,
+  "sogliaAllarme": 50
 }
 ```
 
@@ -263,18 +279,18 @@ Modifica una bobina di filamento esistente.
   "marca": "Hatchbox",
   "colore": "Naturale",
   "materiale": "PLA",
-  "peso_originale": 1000,
-  "peso_residuo": 450,
-  "peso_consumato_totale": 550,
-  "percentuale_utilizzo": 55.0,
-  "soglia_allarme": 50,
-  "data_creazione": "2026-12-17T10:30:00",
-  "ultima_modifica": "2026-12-17T14:35:00"
+  "pesoOriginale": 1000,
+  "pesoResiduo": 450,
+  "pesoConsumatoTotale": 550,
+  "percentualeUtilizzo": 55.0,
+  "sogliaAllarme": 50,
+  "dataCreazione": "2026-12-17T10:30:00",
+  "ultimaModifica": "2026-12-17T14:35:00"
 }
 ```
 
 **Codici di errore:**
-- `400 Bad Request` - Peso originale non positivo, materiale non valido
+- `400 Bad Request` - Peso originale non positivo, materiale non valido, nome già esistente
 - `404 Not Found` - ID filamento non esistente
 - `422 Unprocessable Entity` - Validazione business rule fallita
 
@@ -282,7 +298,7 @@ Modifica una bobina di filamento esistente.
 ```bash
 curl -i -X PUT http://localhost:8080/filamenti/1 \
      -H "Content-Type: application/json" \
-     -d '{"nome": "PLA Naturale 1kg Aggiornato", "marca": "Hatchbox", "colore": "Naturale", "materiale": "PLA", "peso_originale": 1000, "soglia_allarme": 50}'
+     -d '{"nome": "PLA Naturale 1kg Aggiornato", "marca": "Hatchbox", "colore": "Naturale", "materiale": "PLA", "pesoOriginale": 1000, "sogliaAllarme": 50}'
 ```
 
 ---
@@ -295,7 +311,7 @@ Elimina una bobina di filamento esistente.
 
 **Codici di errore:**
 - `200 OK` - Eliminazione riuscita (formato: `{ "messaggio": "Bobina eliminata" }`)
-- `400 Bad Request` - Non è possibile eliminare: esistono stampe associate alle ultime 30 giorni (messaggio di errore nel body)
+- `400 Bad Request` - Non è possibile eliminare: esistono stampe associate negli ultimi 30 giorni (messaggio di errore nel body)
 - `404 Not Found` - ID filamento non esistente
 
 **Esempio curl:**
@@ -313,8 +329,8 @@ Restituisce l'elenco di tutte le stampe 3D registrate, con supporto a filtri opz
 **Request:**
 Parametri query opzionali:
 - `nome` - Filtra per nome parziale della stampa
-- `esito` - Filtra per esito (es. Successo, Fallimento, Warping, Ostruzione, Ritiro, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle)
-- `materiale` - Filtra per materiale delle bobine usate (PLA, ABS, PETG, TPU, PVA, Other)
+- `esito` - Filtra per esito (es. Successo, Fallimento, Ritiro, Warping, Ostruzione, Delaminazione, Ponteggio fallito, Arricciamento (Curling), Piccole bolle)
+- `materiale` - Filtra per materiale delle bobine usate (PLA, ABS, PETG, TPU, PVA, Altro)
 - `data_inizio` - Data inizio intervallo (formato ISO 8601, es. 2026-12-01)
 - `data_fine` - Data fine intervallo (formato ISO 8601)
 
@@ -326,14 +342,10 @@ Parametri query opzionali:
     "nome": "Test Bench v1",
     "esito": "Successo",
     "descrizione": "Stampa di prova per verifica dimensionale",
-    "data_creazione": "2026-12-17T10:30:00",
-    "problema_comune": null,
-    "llm_diagnosis_json": null,
-    "consumo_totale_filamento": 250,
-    "filamenti_assoc": [
-      {"id_filamento": 1, "peso_consumato": 150},
-      {"id_filamento": 2, "peso_consumato": 100}
-    ]
+    "dataCreazione": "2026-12-17T10:30:00",
+    "problemaComune": null,
+    "llmDiagnosisJson": null,
+    "consumoTotaleFilamento": 250
   }
 ]
 ```
@@ -344,10 +356,10 @@ Parametri query opzionali:
 **Esempio curl:**
 ```bash
 # Tutte le stampe
-curl -i GET http://localhost:8080/stampe
+curl -i http://localhost:8080/stampe
 
 # Con filtri
-curl -i "GET http://localhost:8080/stampe?esito=Warping&materiale=PLA&data_inizio=2026-12-01"
+curl -i "http://localhost:8080/stampe?esito=Warping&materiale=PLA&data_inizio=2026-12-01"
 ```
 
 ---
@@ -375,12 +387,10 @@ Registra una nuova stampa 3D associando una o più bobine di filamento.
   "nome": "Miniatura Test",
   "esito": "Successo",
   "descrizione": "Stampa di prova per verifica dettaglio",
-  "data_creazione": "2026-12-17T10:30:00",
-  "consumo_totale_filamento": 70,
-  "filamenti_assoc": [
-    {"id_filamento": 1, "peso_consumato": 50},
-    {"id_filamento": 2, "peso_consumato": 20}
-  ]
+  "dataCreazione": "2026-12-17T10:30:00",
+  "problemaComune": null,
+  "llmDiagnosisJson": null,
+  "consumoTotaleFilamento": 70
 }
 ```
 
@@ -411,14 +421,10 @@ Restituisce i dettagli di una specifica stampa 3D.
   "nome": "Test Bench v1",
   "esito": "Successo",
   "descrizione": "Stampa di prova per verifica dimensionale",
-  "data_creazione": "2026-12-17T10:30:00",
-  "problema_comune": null,
-  "llm_diagnosis_json": null,
-  "consumo_totale_filamento": 250,
-  "filamenti_assoc": [
-    {"id_filamento": 1, "peso_consumato": 150},
-    {"id_filamento": 2, "peso_consumato": 100}
-  ]
+  "dataCreazione": "2026-12-17T10:30:00",
+  "problemaComune": null,
+  "llmDiagnosisJson": null,
+  "consumoTotaleFilamento": 250
 }
 ```
 
@@ -427,7 +433,7 @@ Restituisce i dettagli di una specifica stampa 3D.
 
 **Esempio curl:**
 ```bash
-curl -i GET http://localhost:8080/stampe/1
+curl -i http://localhost:8080/stampe/1
 ```
 
 ---
@@ -449,44 +455,49 @@ Restituisce il consumo cumulativo di filamento raggruppato per materiale.
 [
   {
     "materiale": "PLA",
-    "consumo_totale": 1550,
-    "peso_totale_originale": 5000,
-    "residuo_totale": 3450
+    "consumoTotale": 1550,
+    "pesoTotaleOriginale": 5000,
+    "residuoTotale": 3450
   },
   {
     "materiale": "ABS",
-    "consumo_totale": 800,
-    "peso_totale_originale": 2000,
-    "residuo_totale": 1200
+    "consumoTotale": 800,
+    "pesoTotaleOriginale": 2000,
+    "residuoTotale": 1200
   }
 ]
 ```
 
-**Descrizione:** L'endpoint esegue una query SQL equivalente a:
+**Descrizione:** L'endpoint esegue una query SQL nativa equivalente a:
 ```sql
 SELECT f.materiale,
-       SUM(sf.peso_consumato) as consumo_totale,
-       SUM(f.peso_originale) as peso_totale_originale,
-       SUM(f.peso_originale) - SUM(sf.peso_consumato) as residuo_totale
-FROM Filamento f
-JOIN StampaFilamento sf ON f.id = sf.id_filamento
-JOIN Stampa3D s ON sf.id_stampa = s.id
-GROUP BY f.materiale;
+       COALESCE(SUM(sf_agg.consumato), 0),
+       SUM(f.peso_originale),
+       SUM(f.peso_originale) - COALESCE(SUM(sf_agg.consumato), 0)
+FROM filamenti f
+LEFT JOIN (
+    SELECT id_filamento, SUM(peso_consumato) AS consumato
+    FROM stampe_filamento
+    GROUP BY id_filamento
+) sf_agg ON sf_agg.id_filamento = f.id
+GROUP BY f.materiale
+ORDER BY f.materiale;
 ```
+I campi restituiti sono `materiale`, `consumoTotale`, `pesoTotaleOriginale`, `residuoTotale` (DTO `ConsumoMaterialeDto`).
 
 **Codici di errore:**
 - `200 OK` - Risultati del raggruppamento per materiale
 
 **Esempio curl:**
 ```bash
-curl -i GET http://localhost:8080/consumo-materiale
+curl -i http://localhost:8080/consumo-materiale
 ```
 
 ---
 
 ### Punto 6: Calcolo Percentuale Utilizzo per Bobina (RB-6)
 
-Questa regola è implementata nell'endpoint **GET /filamenti/{id}/percentuale** che calcola e restituisce la percentuale di utilizzo e il peso consumato per una specifica bobina.
+Questa regola è implementata nell'endpoint **GET /filamenti/{id}/percentuale** che calcola e restituisce la percentuale di utilizzo e il peso consumato per una specifica bobina, con il campo `calcolo_coerente` per verificare la coerenza dei dati.
 
 **GET /filamenti/{id}/percentuale**
 Restituisce i calcoli di percentuale di utilizzo per una specifica bobina.
@@ -511,14 +522,14 @@ Restituisce i calcoli di percentuale di utilizzo per una specifica bobina.
 - `peso_consumato = peso_originale - peso_residuo`
 - `percentuale_utilizzo = (peso_consumato / peso_originale) * 100`
 
-Il campo `calcolo_ccoerente` indica se i valori memorizzati sono coerenti con il calcolo derivato (`true` se coerenti, `false` se necessitano di aggiornamento`).
+Il campo `calcolo_coerente` indica se i valori memorizzati (`pesoConsumatoTotale`, `percentualeUtilizzo`) sono coerenti con il calcolo derivato (`true` se coerenti, `false` se necessitano di aggiornamento).
 
 **Codici di errore:**
 - `404 Not Found` - ID filamento non esistente
 
 **Esempio curl:**
 ```bash
-curl -i GET http://localhost:8080/filamenti/1/percentuale
+curl -i http://localhost:8080/filamenti/1/percentuale
 ```
 
 ---
@@ -530,9 +541,9 @@ curl -i GET http://localhost:8080/filamenti/1/percentuale
 | `200 OK` | Successo | L'operazione è stata completata con successo |
 | `400 Bad Request` | Errore di richiesta | Parametri mancanti, formato JSON non valido, valori non validi |
 | `404 Not Found` | Non trovato | ID risorsa specificata non esistente nel database |
-| `409 Conflict` | Conflitto | Violazione di regole di business (es. somma pesi > peso totale bobine) |
+| `409 Conflict` | Conflitto | Violazione di regole di business (es. somma pesi > peso totale bobine, RB-3) |
 | `422 Unprocessable Entity` | Entità non processabile | Violazione di regole business RB-2 (peso > residuo disponibile) |
-| `500 Internal Server Error` | Errore interno | Errore imprevisto nel server (es. LLM non configurato) |
+| `500 Internal Server Error` | Errore interno | Errore imprevisto nel server (es. LLM NVIDIA non configurato) |
 
 ---
 
@@ -542,10 +553,10 @@ curl -i GET http://localhost:8080/filamenti/1/percentuale
 
 ```bash
 # 1. Verifica stato servizio
-curl -i GET http://localhost:8080/health
+curl -i http://localhost:8080/health
 
 # 2. Visualizza bobine disponibili
-curl -i GET http://localhost:8080/filamenti
+curl -i http://localhost:8080/filamenti
 
 # 3. Registra nuova stampa con più materiali
 curl -i -X POST http://localhost:8080/stampe \
@@ -553,10 +564,10 @@ curl -i -X POST http://localhost:8080/stampe \
      -d '{"nome": "Modello Prototype", "esito": "Successo", "filamenti": [{"id_filamento": 1, "peso_consumato": 100}, {"id_filamento": 2, "peso_consumato": 50}]}'
 
 # 4. Verifica consumo per materiale
-curl -i GET http://localhost:8080/consumo-materiale
+curl -i http://localhost:8080/consumo-materiale
 
 # 5. Verifica percentuale utilizzo bobina
-curl -i GET http://localhost:8080/filamenti/1/percentuale
+curl -i http://localhost:8080/filamenti/1/percentuale
 
 # 6. Invoca diagnosi LLM
 curl -i -X POST http://localhost:8080/api/diagnosis \
@@ -568,9 +579,9 @@ curl -i -X POST http://localhost:8080/api/diagnosis \
 
 ```bash
 # Inizializzazione automatica all'avvio (se DB vuoto)
-# Viene eseguita automaticamente dal servizio
+# Viene eseguita automaticamente dal servizio (DatabaseInitializer)
 
-# Inizializzazione manuale tramite bottone
+# Inizializzazione manuale tramite bottone "Inizializza DB" (reset completo)
 curl -i -X POST http://localhost:8080/inizializza
 ```
 
@@ -583,5 +594,5 @@ curl -i -X POST http://localhost:8080/stampe \
      -d '{"nome": "Fallita", "esito": "Fallimento", "filamenti": [{"id_filamento": 1, "peso_consumato": 999}]}'
 
 # Risposta attesa: 422 Unprocessable Entity
-# Body: {"errore": "Peso consumato eccede il residuo disponibile nella bobina"}
+# Body: {"errore": "Peso consumato eccede il residuo disponibile nella bobina", "codice_regola": "RB-2"}
 ```
