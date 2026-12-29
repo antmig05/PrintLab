@@ -42,7 +42,15 @@ public class PrintLabClient {
     private final HttpClient httpClient;
     private final Gson gson;
 
-    public PrintLabClient() {
+    private final String baseUrl;
+
+
+    public PrintLabClient(){
+        this(INDIRIZZO_SERVIZIO);
+    }
+
+    public PrintLabClient(String baseUrl) {
+        this.baseUrl = baseUrl;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(java.time.Duration.ofSeconds(10))
                 .build();
@@ -133,7 +141,7 @@ public class PrintLabClient {
 
     public List<Filamento> getFilamenti() throws ServizioException, IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(INDIRIZZO_SERVIZIO + "/filamenti"))
+                .uri(URI.create(baseUrl + "/filamenti"))
                 .GET()
                 .timeout(java.time.Duration.ofSeconds(10))
                 .build();
@@ -145,7 +153,7 @@ public class PrintLabClient {
 
     public Filamento getFilamento(long id) throws ServizioException, IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(INDIRIZZO_SERVIZIO + "/filamenti/" + id))
+                .uri(URI.create(baseUrl + "/filamenti/" + id))
                 .GET()
                 .timeout(java.time.Duration.ofSeconds(10))
                 .build();
@@ -157,7 +165,7 @@ public class PrintLabClient {
     public Filamento creaFilamento(Filamento f) throws ServizioException, IOException, InterruptedException {
         String json = gson.toJson(f);
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(INDIRIZZO_SERVIZIO + "/filamenti"))
+                .uri(URI.create(baseUrl + "/filamenti"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .timeout(java.time.Duration.ofSeconds(10))
@@ -170,7 +178,7 @@ public class PrintLabClient {
     public Filamento aggiornaFilamento(long id, Filamento f) throws ServizioException, IOException, InterruptedException {
         String json = gson.toJson(f);
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(INDIRIZZO_SERVIZIO + "/filamenti/" + id))
+                .uri(URI.create(baseUrl + "/filamenti/" + id))
                 .header("Content-Type", "application/json")
                 .method("PUT", HttpRequest.BodyPublishers.ofString(json))
                 .timeout(java.time.Duration.ofSeconds(10))
@@ -182,7 +190,7 @@ public class PrintLabClient {
 
     public void eliminaFilamento(long id) throws ServizioException, IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(INDIRIZZO_SERVIZIO + "/filamenti/" + id))
+                .uri(URI.create(baseUrl + "/filamenti/" + id))
                 .DELETE()
                 .timeout(java.time.Duration.ofSeconds(10))
                 .build();
@@ -196,7 +204,7 @@ public class PrintLabClient {
 
     public List<Stampa3D> getStampe() throws ServizioException, IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(INDIRIZZO_SERVIZIO + "/stampe"))
+                .uri(URI.create(baseUrl + "/stampe"))
                 .GET()
                 .timeout(java.time.Duration.ofSeconds(10))
                 .build();
@@ -208,7 +216,7 @@ public class PrintLabClient {
 
     public List<Stampa3D> cercaStampe(String nome, EsitoStampa esito, String materiale)
             throws ServizioException, IOException, InterruptedException {
-        StringBuilder url = new StringBuilder(INDIRIZZO_SERVIZIO + "/stampe?");
+        StringBuilder url = new StringBuilder(baseUrl + "/stampe?");
         boolean primo = true;
 
         if (nome != null && !nome.isBlank()) {
@@ -256,7 +264,7 @@ public class PrintLabClient {
 
         String json = gson.toJson(body);
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(INDIRIZZO_SERVIZIO + "/stampe"))
+                .uri(URI.create(baseUrl + "/stampe"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .timeout(java.time.Duration.ofSeconds(10))
@@ -272,7 +280,7 @@ public class PrintLabClient {
 
     public Map<String, Integer> inizializzaDb() throws ServizioException, IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(INDIRIZZO_SERVIZIO + "/inizializza"))
+                .uri(URI.create(baseUrl + "/inizializza"))
                 .POST(HttpRequest.BodyPublishers.noBody())
                 .timeout(java.time.Duration.ofSeconds(10))
                 .build();
@@ -300,7 +308,7 @@ public class PrintLabClient {
 
         String json = gson.toJson(body);
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(INDIRIZZO_SERVIZIO + "/api/diagnosis"))
+                .uri(URI.create(baseUrl + "/api/diagnosis"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .timeout(java.time.Duration.ofSeconds(30))

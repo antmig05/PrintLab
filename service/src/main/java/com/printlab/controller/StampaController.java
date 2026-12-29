@@ -1,20 +1,27 @@
 package com.printlab.controller;
 
-import com.printlab.controller.dto.StampaCreazioneRequest;
-import com.printlab.facade.PrintLabFacade;
-import com.printlab.model.Stampa3D;
-import com.printlab.model.enums.EsitoStampa;
-import com.printlab.validation.context.ValidationContext;
-import com.printlab.validation.exception.ValidationException;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.printlab.controller.dto.StampaCreazioneRequest;
+import com.printlab.facade.PrintLabFacade;
+import com.printlab.model.Stampa3D;
+import com.printlab.model.enums.EsitoStampa;
+import com.printlab.validation.context.ValidationContext;
+import com.printlab.validation.exception.ValidationException;
 
 /**
  * Controller per la gestione CRUD delle stampe 3D con filtri (Task 7.4 - Fase 7).
@@ -66,8 +73,8 @@ public class StampaController {
             @RequestParam(required = false) String nome,
             @RequestParam(required = false) String esito,
             @RequestParam(required = false) String materiale,
-            @RequestParam(required = false) String dataInizio,
-            @RequestParam(required = false) String dataFine) {
+            @RequestParam(name = "data_inizio", required = false) String dataInizio,
+            @RequestParam(name = "data_fine", required = false) String dataFine) {
 
         EsitoStampa esitoEnum = esito != null ? EsitoStampa.daEtichetta(esito) : null;
         LocalDateTime inizio = dataInizio != null ? LocalDateTime.parse(dataInizio) : null;

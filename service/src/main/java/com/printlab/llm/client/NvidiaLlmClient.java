@@ -55,7 +55,7 @@ public class NvidiaLlmClient {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10000);
         factory.setReadTimeout(30000);
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = new RestTemplate(factory);
         this.gson = new Gson();
     }
 

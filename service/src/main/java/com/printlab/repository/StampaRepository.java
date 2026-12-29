@@ -1,7 +1,10 @@
 package com.printlab.repository;
 
-import com.printlab.model.Stampa3D;
-import com.printlab.model.enums.EsitoStampa;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,10 +12,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
+import com.printlab.model.Stampa3D;
+import com.printlab.model.enums.EsitoStampa;
 
 /**
  * Repository JPA per l'entit&agrave; {@link Stampa3D}.
@@ -65,20 +66,24 @@ public interface StampaRepository extends JpaRepository<Stampa3D, Long> {
      * I parametri nulli vengono ignorati.
      */
     @Query(value = """
-        SELECT DISTINCT s.id, s.nome, s.esito, s.descrizione, s.data_creazione,
+        SELECT s.id, s.nome, s.esito, s.descrizione, s.data_creazione,
                s.problema_comune, s.llm_diagnosis_json, s.consumo_totale_filamento
         FROM stampe_3d s
-        LEFT JOIN stampe_filamento sf ON sf.id_stampa = s.id
-        LEFT JOIN filamenti f ON f.id = sf.id_filamento
         WHERE (:nome IS NULL OR LOWER(s.nome) LIKE LOWER(CONCAT('%', :nome, '%')))
           AND (:esito IS NULL OR s.esito = :esito)
-          AND (:materiale IS NULL OR f.materiale = :materiale)
+          AND (:materiale IS NULL OR EXISTS (
+              SELECT 1
+              FROM stampe_filamento sf
+              JOIN filamenti f ON f.id = sf.id_filamento
+              WHERE sf.id_stampa = s.id
+                AND f.materiale = :materiale
+          ))
           AND (:dataInizio IS NULL OR s.data_creazione >= :dataInizio)
           AND (:dataFine IS NULL OR s.data_creazione <= :dataFine)
     """, nativeQuery = true)
     List<Stampa3D> cercaStampe(
             @Param("nome") String nome,
-            @Param("esito") EsitoStampa esito,
+            @Param("esito") String esito,
             @Param("materiale") String materiale,
             @Param("dataInizio") LocalDateTime dataInizio,
             @Param("dataFine") LocalDateTime dataFine

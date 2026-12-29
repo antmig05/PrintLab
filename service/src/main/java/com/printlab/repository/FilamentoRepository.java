@@ -1,17 +1,17 @@
 package com.printlab.repository;
 
-import com.printlab.model.Filamento;
-import com.printlab.model.enums.Materiale;
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
+import com.printlab.model.Filamento;
+import com.printlab.model.enums.Materiale;
+import com.printlab.repository.dto.ConsumoMaterialeDto;
 
 /**
  * Repository JPA per l'entità; {@link Filamento}.
@@ -72,12 +72,16 @@ public interface FilamentoRepository extends JpaRepository<Filamento, Long> {
      */
     @Query(value = """
         SELECT f.materiale,
-               COALESCE(SUM(sf.peso_consumato), 0),
+               COALESCE(SUM(sf_agg.consumato), 0),
                SUM(f.peso_originale),
-               SUM(f.peso_originale) - COALESCE(SUM(sf.peso_consumato), 0)
+               SUM(f.peso_originale) - COALESCE(SUM(sf_agg.consumato), 0)
         FROM filamenti f
-        LEFT JOIN stampe_filamento sf ON sf.id_filamento = f.id
-        GROUP BY f.materiale
+        LEFT JOIN (
+            SELECT id_filamento, SUM(peso_consumato) AS consumato
+            FROM stampe_filamento
+            GROUP BY id_filamento
+        ) sf_agg ON sf_agg.id_filamento = f.id
+        GROUP BY f.materiale                                                                                                                                 
         ORDER BY f.materiale
     """, nativeQuery = true)
     List<Object[]> consumoPerMaterialeRaw();

@@ -178,7 +178,8 @@ public class StampaService {
                                       String materiale,
                                       LocalDateTime dataInizio,
                                       LocalDateTime dataFine) {
-        return stampaRepository.cercaStampe(nome, esito, materiale, dataInizio, dataFine);
+        String esitoStr = (esito != null) ? esito.name() : null;
+        return stampaRepository.cercaStampe(nome, esitoStr, materiale, dataInizio, dataFine);
     }
 
     /**
