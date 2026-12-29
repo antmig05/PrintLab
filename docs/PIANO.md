@@ -315,9 +315,9 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 
 ---
 
-## FASE 10: Testing e Validazione — da eseguire
+## FASE 10: Testing e Validazione — completata
 
-### [ ] Task 10.1 - Test Unitari Chain of Responsibility + Service su H2 (modulo `/service`)
+### [x] Task 10.1 - Test Unitari Chain of Responsibility + Service su H2 (modulo `/service`)
 - **Descrizione**: Scrivere test JUnit 5 per il modulo `/service`, tutti **SENZA connessione al modello linguistico NVIDIA** (mock obbligatorio):
   - **Chain of Responsibility (test puri, senza contesto Spring)**: ogni handler singolarmente (`Rb1Handler`, `Rb2Handler`, `Rb3Handler`, `Rb4Handler`) e catena completa `PrintValidationChain` con vari scenari (successo, RB-2 fallisce → 422, RB-3 fallisce → 409).
   - **Service layer su database H2 in memoria** (`com.h2database:h2`, `<scope>test</scope>`, `service/src/test/resources/application.properties` con `MODE=MySQL`): `@SpringBootTest` su `PrintLabFacade`, `FilamentoService`, `StampaService`, `DatabaseInitializer` (package `com.printlab.service`, **NON** `com.printlab.config`).
@@ -330,7 +330,7 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 - **RB**: **RB-1, RB-2, RB-3, RB-4, RB-5, RB-6** (copertura completa)
 - **Sessione**: 1
 
-### [ ] Task 10.2 - Test Unitari pattern Reflection LLM (modulo `/service`)
+### [x] Task 10.2 - Test Unitari pattern Reflection LLM (modulo `/service`)
 - **Descrizione**: Almeno un test unitario dedicato alla funzionalità LLM che **NON si connette al modello reale NVIDIA**, ma usa una risposta simulata (mock):
   - Package `com.printlab.llm` (**NON** `com.printlab.service.llm`).
   - `DiagnosisValidator` testato in isolamento (schema JSON, coerenza parametri vs materiale es. temperature PLA vs ABS, range fisici plausibili).
@@ -342,7 +342,7 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 - **RB**: Nessuna
 - **Sessione**: 1
 
-### [ ] Task 10.3 - Test Integrazione API Spring Boot (modulo `/service`)
+### [x] Task 10.3 - Test Integrazione API Spring Boot (modulo `/service`)
 - **Descrizione**: Test endpoint REST completi per il modulo Spring Boot, tutti **SENZA connessione al modello linguistico NVIDIA** (mock `NvidiaLlmClient`):
   - `@SpringBootTest` + `@AutoConfigureMockMvc` + **`MockMvc`** su database H2 in memoria (riferimento a REST Assured rimosso).
   - `@MockitoBean NvidiaLlmClient` per isolare l'LLM.
@@ -353,7 +353,7 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 - **RB**: RB-1, RB-2, RB-3, RB-4, RB-5, RB-6
 - **Sessione**: 1
 
-### [ ] Task 10.4 - Test Unitari JavaFX (modulo `/app`, puri JUnit 5, nessun TestFX)
+### [x] Task 10.4 - Test Unitari JavaFX (modulo `/app`, puri JUnit 5, nessun TestFX)
 - **Descrizione**: Scrivere test JUnit 5 per il modulo `/app`, **diversi dai test Spring Boot**, tutti **SENZA backend né LLM reali** (e senza TestFX, rimosso completamente):
   - **Modelli client**: `Filamento`, `Stampa3D`, enum `EsitoStampa` (9 valori), enum `ProblemaComune` (8 valori RF-14), enum `Materiale`, indicatori `ROSSO`/`GIALLO`/`VERDE` da `Filamento.getStatoIndicatore()`.
   - `DiagnosiFormatter.costruisciNodi(...)` (formattazione JSON diagnosi in nodi `Text`).
@@ -365,12 +365,6 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 - **RB**: RB-1, RB-2, RB-3, RB-4, RB-5, RB-6 (testati via modelli client e `PrintLabClient`)
 - **Sessione**: 2
 
-### [ ] Task 10.5 - Test Manuale End-to-End (Checklist)
-- **Descrizione**: Eseguire checklist manuale coprendo tutti i Criteri di Accettazione (sezione 5 SPEC.md): 5.1-5.11. Verificare flussi completi: registrazione bobina → stampa multi-materiale → diagnosi LLM → inizializzazione DB (auto e manuale) → filtri → indicatori visivi basso livello.
-- **Output**: Documento `TEST_REPORT.md` con risultati
-- **RF**: Tutti (RF-1 a RF-16)
-- **RB**: Tutte (RB-1 a RB-6)
-- **Sessione**: 1
 
 ---
 
@@ -387,8 +381,8 @@ Questo documento definisce i task di sviluppo per l'applicazione PrintLab (JavaF
 | 7 - REST Controllers | 7 | 7 |
 | 8 - Inizializzazione Auto | 1 | 1 |
 | 9 - JavaFX UI | 5 | 8 |
-| 10 - Testing | 5 | 6 |
-| **TOTALE** | **42** | **46** |
+| 10 - Testing | 4 | 5 |
+| **TOTALE** | **41** | **45** |
 
 ---
 

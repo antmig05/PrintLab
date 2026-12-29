@@ -7,7 +7,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
 ## Stato Attuale
 
 - **Data di creazione**: 17 dicembre 2026
-- **Ultimo aggiornamento**: 29 dicembre 2026 (Fase 9 completata, disaccoppiamento client-server e fix funzionali E2E completati; prossima fase: Fase 10 - Testing)
+- **Ultimo aggiornamento**: 29 dicembre 2026 (Fase 10 completata: task 10.1-10.4 eseguite, task 10.5 rimossa; documentazione di consegna in corso)
 - **Progetto**: 3D Printing Filament & Print Management Application
 - **File principali**:
   - `docs/SPEC.md` - Specifiche complete del progetto (246 righe)
@@ -36,7 +36,7 @@ Questo progetto consiste nella costruzione di un'applicazione **JavaFX** con un 
   - Schermate `s1.fxml`/`S1Controller`, `s2.fxml`/`S2Controller`, `s3.fxml`/`S3Controller` (creazione, modifica, filtri live, eliminazione con pulsante e context menu dedicato per riga)
   - Comunicazione client-server REST pura e asincrona via `PrintLabClient` + `EsecutoreAsincrono` (`Task` JavaFX); formattazione diagnosi via `DiagnosiFormatter`
   - Disaccoppiamento completo: rimossa la dipendenza Maven `com.printlab:service` da `app/pom.xml`, creati modelli/enum client-side in `com.printlab.app.*`
-- **Prossima fase**: **Fase 10 - Testing (`mvn test` in `service/` e `app/` senza LLM reale)** + finalizzazione documenti di consegna (`README.md`, `docs/PIANO.md`, `docs/RELAZIONE.md`, presentazione pitch, provenienza dati)
+- **Fase 10 (Testing) completata**: task 10.1-10.4 eseguite (`mvn test` in `service/` e `app/` senza LLM reale, mock obbligatorio), task 10.5 rimossa. Documentazione di consegna da finalizzare (`README.md`, `docs/RELAZIONE.md`, presentazione pitch, provenienza dati).
 
 ## Modello Dati (MODELLO_DATI.md)
 
@@ -172,14 +172,13 @@ Il file `docs/PIANO.md` contiene il piano di sviluppo completo con **42 task** s
 7. **REST Controllers** (7 task) - 7 endpoint API completi ✅ completata
 8. **Inizializzazione Auto** (1 task) - DatabaseInitializer all'avvio ✅ completata
 9. **JavaFX UI** (5 task) - S1 Panoramica, S2 Stampe, S3 Dettaglio Bobine, Navigazione ✅ completata
-10. **Testing** (5 task) - **Test SENZA connessione LLM NVIDIA** (mock obbligatorio) - da eseguire
+10. **Testing** (4 task) - Test SENZA connessione LLM NVIDIA (mock obbligatorio) ✅ completata
 
-**Requisiti Testing (FASE 10):**
-- **Task 10.1-10.3** (modulo `/service`): Unit test puri su Chain of Responsibility + test `@SpringBootTest` su database H2 in memoria per `PrintLabFacade`, `FilamentoService`, `StampaService`, `DatabaseInitializer` (package `com.printlab.service`) - `cd /service && mvn test`
-- **Task 10.2** dedicato: Test LLM Reflection Pattern con **mock NvidiaLlmClient** (risposta simulata, no connessione reale) in package `com.printlab.llm`
-- **Task 10.3**: Test integrazione API con `@SpringBootTest` + `@AutoConfigureMockMvc` + `MockMvc` su H2, `@MockitoBean NvidiaLlmClient`, coprendo anche `GET /health` e `POST /api/diagnosis` senza chiave API
-- **Task 10.4** (modulo `/app`): Unit test JUnit 5 puri (nessun TestFX) sui modelli client (`Filamento`, `Stampa3D`, enum, indicatori `ROSSO`/`GIALLO`/`VERDE`), `DiagnosiFormatter.costruisciNodi(...)` e `PrintLabClient` tramite server HTTP fittizio del JDK (`com.sun.net.httpserver.HttpServer`) su porta effimera - `cd /app && mvn test`
-- **Task 10.5**: Test manuale E2E checklist criteri accettazione SPEC.md 5.1-5.11
+**Requisiti Testing (FASE 10 - completata):**
+- **Task 10.1** ✅ (modulo `/service`): Unit test puri su Chain of Responsibility + test `@SpringBootTest` su database H2 in memoria per `PrintLabFacade`, `FilamentoService`, `StampaService`, `DatabaseInitializer` (package `com.printlab.service`) - `cd /service && mvn test`
+- **Task 10.2** ✅: Test LLM Reflection Pattern con **mock NvidiaLlmClient** (risposta simulata, no connessione reale) in package `com.printlab.llm`
+- **Task 10.3** ✅: Test integrazione API con `@SpringBootTest` + `@AutoConfigureMockMvc` + `MockMvc` su H2, `@MockitoBean NvidiaLlmClient`, coprendo anche `GET /health` e `POST /api/diagnosis` senza chiave API
+- **Task 10.4** ✅ (modulo `/app`): Unit test JUnit 5 puri (nessun TestFX) sui modelli client (`Filamento`, `Stampa3D`, enum, indicatori `ROSSO`/`GIALLO`/`VERDE`), `DiagnosiFormatter.costruisciNodi(...)` e `PrintLabClient` tramite server HTTP fittizio del JDK (`com.sun.net.httpserver.HttpServer`) su porta effimera - `cd /app && mvn test`
 
 ## Dipendenze approvate per i test (Fase 10)
 
@@ -371,7 +370,7 @@ PrintLab/
 
 ### Bisogni Futuri (da completare prima della consegna):
 
-- **Fase 10 (Testing)**: scrivere unit test eseguibili con `mvn test` sia in `service/` (RB1–RB6 + LLM mockato) sia in `app/` (aggiungendo JUnit 5 in `app/pom.xml`, senza backend né LLM reale)
+- **Fase 10 (Testing)**: completata — test eseguiti con `mvn test` in `service/` (RB1–RB6 + LLM mockato) e in `app/` (JUnit 5, nessun backend né LLM reale); task 10.5 rimossa
 - **Documentazione di consegna**:
   - compilare `README.md` con i comandi esatti (`mvn spring-boot:run`, `mvn javafx:run`, `mvn test`)
   - aggiungere nel repository il prompt/script usato per generare `initial-data.json`

@@ -10,45 +10,44 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.S2Controller">
+<BorderPane xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.printlab.app.S2Controller">
     <left>
         <VBox spacing="12.0" styleClass="card">
             <BorderPane.margin>
-                <Insets top="12.0" right="8.0" bottom="12.0" left="16.0"/>
+                <Insets bottom="12.0" left="16.0" right="8.0" top="12.0" />
             </BorderPane.margin>
             <padding>
-                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+                <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
             </padding>
             <children>
-                <Label text="Registra Nuova Stampa" styleClass="card-title"/>
-                <Label text="Nome stampa:" styleClass="card-subtitle"/>
-                <TextField fx:id="fieldNomeStampa" promptText="Es. Stampa calibrazione XYZ"/>
-                <Label text="Seleziona bobine e peso consumato per ciascuna:" styleClass="card-subtitle"/>
-                <TableView fx:id="tabellaBobineDisponibili" VBox.vgrow="ALWAYS"/>
-                <Label text="Esito:" styleClass="card-subtitle"/>
-                <ComboBox fx:id="comboEsito" prefWidth="300.0"/>
-                <Button fx:id="btnSalvaStampa" text="Salva Stampa" onAction="#handleSalvaStampa" styleClass="accent"/>
-                <Label fx:id="labelMessaggio" text="" styleClass="status-label"/>
+                <Label styleClass="card-title" text="Registra Nuova Stampa" />
+                <Label styleClass="card-subtitle" text="Nome stampa:" />
+                <TextField fx:id="fieldNomeStampa" promptText="Es. Stampa calibrazione XYZ" />
+                <Label styleClass="card-subtitle" text="Seleziona bobine e peso consumato per ciascuna:" />
+                <TableView fx:id="tabellaBobineDisponibili" VBox.vgrow="ALWAYS" />
+                <Label styleClass="card-subtitle" text="Esito:" />
+                <ComboBox fx:id="comboEsito" prefWidth="300.0" />
+                <Button fx:id="btnSalvaStampa" onAction="#handleSalvaStampa" styleClass="accent" text="Salva Stampa" />
+                <Label fx:id="labelMessaggio" styleClass="status-label" text="" />
             </children>
         </VBox>
     </left>
     <center>
         <VBox spacing="12.0" styleClass="card">
             <BorderPane.margin>
-                <Insets top="12.0" right="16.0" bottom="12.0" left="8.0"/>
+                <Insets bottom="12.0" left="8.0" right="16.0" top="12.0" />
             </BorderPane.margin>
             <padding>
-                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+                <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
             </padding>
             <children>
-                <Label text="Storico Stampe 3D" styleClass="card-title"/>
+                <Label styleClass="card-title" text="Storico Stampe 3D" />
                 <TableView fx:id="tabellaStampe" VBox.vgrow="ALWAYS">
                     <columns>
-                        <TableColumn fx:id="colNomeStampa" text="Nome" prefWidth="180.0"/>
-                        <TableColumn fx:id="colBobineUsate" text="Bobine usate" prefWidth="150.0"/>
-                        <TableColumn fx:id="colPesoTotale" text="Peso Totale (g)" prefWidth="100.0"/>
-                        <TableColumn fx:id="colEsitoStampa" text="Esito" prefWidth="100.0"/>
-                        <TableColumn fx:id="colResiduoBobine" text="Residuo Bobine (g)" prefWidth="120.0"/>
+                        <TableColumn fx:id="colNomeStampa" prefWidth="180.0" text="Nome" />
+                        <TableColumn fx:id="colBobineUsate" prefWidth="150.0" text="Bobine usate" />
+                        <TableColumn fx:id="colPesoTotale" prefWidth="100.0" text="Peso Totale (g)" />
+                        <TableColumn fx:id="colEsitoStampa" prefWidth="100.0" text="Esito" />
                     </columns>
                 </TableView>
             </children>
