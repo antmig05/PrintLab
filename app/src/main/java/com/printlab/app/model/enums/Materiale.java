@@ -26,7 +26,8 @@ public enum Materiale {
             return null;
         }
         for (Materiale valore : values()) {
-            if (valore.etichetta.equalsIgnoreCase(etichetta)) {
+            if (valore.etichetta.equalsIgnoreCase(etichetta)
+                    || valore.name().equalsIgnoreCase(etichetta)) {
                 return valore;
             }
         }

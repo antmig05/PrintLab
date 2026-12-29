@@ -103,10 +103,12 @@ public class DiagnosisValidator {
             return DiagnosisValidationResult.nonValido(errori);
         }
 
-        // 2. Parsing JSON
+        // 2. Parsing JSON (dopo aver rimosso eventuali blocchi markdown
+        // ```json / ``` che racchiudono la risposta dell'LLM)
+        String jsonDaParsare = ripulisciCodiceMarkdown(jsonRisposta);
         JsonObject root;
         try {
-            root = JsonParser.parseString(jsonRisposta.trim()).getAsJsonObject();
+            root = JsonParser.parseString(jsonDaParsare).getAsJsonObject();
         } catch (Exception e) {
             errori.add("La risposta dell'LLM non e' un oggetto JSON valido: " + e.getMessage());
             return DiagnosisValidationResult.nonValido(errori);
@@ -154,7 +156,7 @@ public class DiagnosisValidator {
         // 5. Parsaggio in DiagnosisResponse (per eventuale riuso downstream)
         DiagnosisResponse risposta;
         try {
-            risposta = gson.fromJson(jsonRisposta, DiagnosisResponse.class);
+            risposta = gson.fromJson(jsonDaParsare, DiagnosisResponse.class);
         } catch (Exception e) {
             errori.add("Impossibile mappare la risposta in DiagnosisResponse: " + e.getMessage());
             return DiagnosisValidationResult.nonValido(errori);
@@ -255,6 +257,31 @@ public class DiagnosisValidator {
 
     private static boolean isInRange(double valore, double min, double max) {
         return valore >= min && valore <= max;
+    }
+
+    /**
+     * Rimuove eventuali blocchi di codice markdown (es. {@code ```json ... ```}
+     * o {@code ``` ... ```}) che racchiudono la risposta dell'LLM, restituendo
+     * solo il testo JSON interno. Se il testo non e' racchiuso in code fence,
+     * viene restituito trimmato inalterato.
+     */
+    private static String ripulisciCodiceMarkdown(String testo) {
+        String s = testo.trim();
+        if (s.startsWith("```")) {
+            int fine = s.lastIndexOf("```");
+            if (fine > 3) {
+                s = s.substring(3, fine).trim();
+                // Rimuove l'eventuale etichetta del linguaggio sulla prima riga (es. "json")
+                int aCapo = s.indexOf('\n');
+                if (aCapo > 0) {
+                    String primaRiga = s.substring(0, aCapo).trim().toLowerCase();
+                    if ("json".equals(primaRiga) || primaRiga.isEmpty()) {
+                        s = s.substring(aCapo + 1).trim();
+                    }
+                }
+            }
+        }
+        return s;
     }
 
     /**

@@ -144,14 +144,19 @@ public class DiagnosisResponse {
     public static class ParametriRaccomandati {
 
         @SerializedName("temperatura_ugello")
+        @JsonProperty("temperatura_ugello")
         private String temperaturaUgello;
         @SerializedName("temperatura_piatto")
+        @JsonProperty("temperatura_piatto")
         private String temperaturaPiatto;
         @SerializedName("velocita_stampa")
+        @JsonProperty("velocita_stampa")
         private String velocitaStampa;
         @SerializedName("raffreddamento")
+        @JsonProperty("raffreddamento")
         private String raffreddamento;
         @SerializedName("adesione_piatto")
+        @JsonProperty("adesione_piatto")
         private String adesionePiatto;
 
         public ParametriRaccomandati() {

@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.printlab.model.Filamento;
 import com.printlab.model.Stampa3D;
 import com.printlab.model.StampaFilamento;
+import com.printlab.model.enums.ProblemaComune;
 import com.printlab.llm.dto.DiagnosisResponse;
 import com.printlab.repository.FilamentoRepository;
 import com.printlab.repository.StampaFilamentoRepository;
@@ -77,16 +78,42 @@ public class LlmDiagnosisService {
                     "Errore sconosciuto nella generazione della diagnosi.");
         }
 
-        // 3. Salvataggio JSON su Stampa3D solo se la stampa esiste
-        if (stampaRepository.existsById(stampaId)) {
+        // 3. Salvataggio JSON su Stampa3D SOLO se la diagnosi e' valida:
+        // evita di sovrascrivere nel database una diagnosi valida precedente
+        // con una risposta di fallback.
+        if (risultato.isValido() && stampaRepository.existsById(stampaId)) {
             Stampa3D stampa = stampaRepository.findById(stampaId)
                     .orElseThrow(() -> new IllegalStateException(
                             "Stampa id " + stampaId + " non trovata durante il salvataggio della diagnosi."));
             stampa.setLlmDiagnosisJson(gson.toJson(risposta));
+            // Aggiorna problema_comune solo se il valore e' un ProblemaComune valido
+            ProblemaComune problema = parsareProblemaComune(problemaComune);
+            if (problema != null) {
+                stampa.setProblemaComune(problema);
+            }
             stampaRepository.save(stampa);
         }
 
         return risposta;
+    }
+
+    /**
+     * Converte una stringa in {@link ProblemaComune} se e' uno dei valori validi
+     * (case-insensitive su etichetta o nome dell'enum).
+     * Restituisce {@code null} se il valore non e' riconosciuto, senza lanciare eccezioni.
+     *
+     * @param valore stringa da convertire (puo' essere {@code null} o vuota)
+     * @return l'enum corrispondente, o {@code null} se non valido
+     */
+    private ProblemaComune parsareProblemaComune(String valore) {
+        if (valore == null || valore.isBlank()) {
+            return null;
+        }
+        try {
+            return ProblemaComune.daEtichetta(valore);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /**

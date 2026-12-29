@@ -7,6 +7,8 @@ import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
@@ -233,6 +235,14 @@ public class App extends Application {
             @Override
             public void accept(Map<String, Integer> result) {
                 try {
+                    Integer bobine = result != null ? result.get("bobine") : 0;
+                    Integer stampe = result != null ? result.get("stampe") : 0;
+                    Alert alert = new Alert(AlertType.INFORMATION);
+                    alert.setTitle("Inizializzazione DB");
+                    alert.setHeaderText(null);
+                    alert.setContentText("Database inizializzato con successo con " + bobine
+                            + " bobine e " + stampe + " stampe di esempio");
+                    alert.showAndWait();
                     // Ricarica la schermata corrente per riflettere i nuovi dati
                     setContent(currentScreen);
                 } catch (IOException ex) {
@@ -242,7 +252,11 @@ public class App extends Application {
         }, new java.util.function.Consumer<String>() {
             @Override
             public void accept(String errore) {
-                System.err.println("Errore inizializzazione DB: " + errore);
+                Alert alert = new Alert(AlertType.ERROR);
+                alert.setTitle("Errore inizializzazione DB");
+                alert.setHeaderText(null);
+                alert.setContentText("Non e' possibile inizializzare il database: " + errore);
+                alert.showAndWait();
             }
         });
     }

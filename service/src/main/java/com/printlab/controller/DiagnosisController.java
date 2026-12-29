@@ -50,6 +50,22 @@ public class DiagnosisController {
      */
     @PostMapping
     public ResponseEntity<Object> diagnosi(@RequestBody DiagnosisApiRequest richiesta) {
+        // Validazione input: richiesta e id_stampa obbligatori (400 se mancanti)
+        if (richiesta == null || richiesta.getStampaId() == null) {
+            Map<String, String> errore = new LinkedHashMap<>();
+            errore.put("errore", "Id stampa obbligatorio.");
+            return ResponseEntity.badRequest().body(errore);
+        }
+
+        // Verifica esistenza della stampa (404 se non trovata)
+        try {
+            facade.trovaStampaPerId(richiesta.getStampaId());
+        } catch (IllegalArgumentException e) {
+            Map<String, String> errore = new LinkedHashMap<>();
+            errore.put("errore", "Stampa id " + richiesta.getStampaId() + " non trovata.");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errore);
+        }
+
         // Verifica configurazione LLM NVIDIA
         if (!facade.isLlmConfigurato()) {
             Map<String, String> errore = new LinkedHashMap<>();

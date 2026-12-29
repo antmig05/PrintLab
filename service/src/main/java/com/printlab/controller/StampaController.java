@@ -1,7 +1,9 @@
 package com.printlab.controller;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,18 +71,70 @@ public class StampaController {
      * @return lista di stampe corrispondenti ai filtri, codice {@code 200 OK}
      */
     @GetMapping
-    public List<Stampa3D> listaStampe(
+    public ResponseEntity<?> listaStampe(
             @RequestParam(required = false) String nome,
             @RequestParam(required = false) String esito,
             @RequestParam(required = false) String materiale,
             @RequestParam(name = "data_inizio", required = false) String dataInizio,
             @RequestParam(name = "data_fine", required = false) String dataFine) {
 
-        EsitoStampa esitoEnum = esito != null ? EsitoStampa.daEtichetta(esito) : null;
-        LocalDateTime inizio = dataInizio != null ? LocalDateTime.parse(dataInizio) : null;
-        LocalDateTime fine = dataFine != null ? LocalDateTime.parse(dataFine) : null;
+        EsitoStampa esitoEnum;
+        try {
+            esitoEnum = esito != null ? EsitoStampa.daEtichetta(esito) : null;
+        } catch (IllegalArgumentException e) {
+            return rispostaErrore("Esito non valido: " + esito);
+        }
 
-        return facade.cercaStampe(nome, esitoEnum, materiale, inizio, fine);
+        LocalDateTime inizio;
+        try {
+            inizio = dataInizio != null ? parseDataIntervallo(dataInizio, false) : null;
+        } catch (IllegalArgumentException e) {
+            return rispostaErrore("data_inizio non valida: " + dataInizio);
+        }
+
+        LocalDateTime fine;
+        try {
+            fine = dataFine != null ? parseDataIntervallo(dataFine, true) : null;
+        } catch (IllegalArgumentException e) {
+            return rispostaErrore("data_fine non valida: " + dataFine);
+        }
+
+        return ResponseEntity.ok(facade.cercaStampe(nome, esitoEnum, materiale, inizio, fine));
+    }
+
+    /**
+     * Costruisce una risposta {@code 400 Bad Request} con corpo {@code {"errore": "..."}}.
+     */
+    private ResponseEntity<Object> rispostaErrore(String messaggio) {
+        Map<String, String> errore = new LinkedHashMap<>();
+        errore.put("errore", messaggio);
+        return ResponseEntity.badRequest().body(errore);
+    }
+
+    /**
+     * Parsa una data-filtro accettando sia il formato ISO-8601 completo
+     * (es. {@code 2026-12-01T10:30:00}) sia il formato solo-data
+     * {@code YYYY-MM-DD}. Per il solo-data, {@code data_inizio} diventa
+     * {@code atStartOfDay()} mentre {@code data_fine} diventa
+     * {@code atTime(23, 59, 59)}.
+     *
+     * @param valore       stringa data da parsare (non {@code null})
+     * @param fineGiornata se {@code true}, applica l'orario di fine giornata
+     * @return il {@link LocalDateTime} corrispondente
+     * @throws IllegalArgumentException se il formato non e' riconosciuto
+     */
+    private LocalDateTime parseDataIntervallo(String valore, boolean fineGiornata) {
+        try {
+            return LocalDateTime.parse(valore);
+        } catch (DateTimeParseException e) {
+            // Accetta anche il formato solo-data YYYY-MM-DD
+            try {
+                LocalDate soloData = LocalDate.parse(valore);
+                return fineGiornata ? soloData.atTime(23, 59, 59) : soloData.atStartOfDay();
+            } catch (DateTimeParseException ex) {
+                throw new IllegalArgumentException("Formato data non riconosciuto: " + valore);
+            }
+        }
     }
 
     // ------------------------------------------------------------------
