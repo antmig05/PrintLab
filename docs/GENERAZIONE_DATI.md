@@ -1,0 +1,4 @@
+Prompt usato per la generazione dei dati nel file initial-data.json:
+
+Genera nel file initial-data.json dei dati di inizializzazione di esempio, ovvero filamenti, stampe, e relazione tra le due rispecchiando lo schema del file json, aggiungi bobine di filamento usando materiali diversi come PLA, TPU, PETG, 
+ABS, eccetera con colori diversi, aggiungi stampe che coinvolgano al massimo 4 filamenti insieme dello stesso tipo se si tratta di PLA o PETG, per i filamenti più delicati usane uno solo per le stampe, aggiungi poi i dati relazionali tra stampe e filamento come è strutturata l'entità stampeFilamento. In totale i record finali del database dovranno essere 50

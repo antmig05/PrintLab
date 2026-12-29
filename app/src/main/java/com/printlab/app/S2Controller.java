@@ -2,8 +2,10 @@ package com.printlab.app;
 
 import com.printlab.app.model.Filamento;
 import com.printlab.app.model.Stampa3D;
+import com.printlab.app.model.StampaFilamentoDettaglio;
 import com.printlab.app.model.enums.EsitoStampa;
 import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -74,7 +76,7 @@ public class S2Controller implements Initializable {
     private TableColumn<StampaRiepilogoS2, String> colEsitoStampa;
 
     @FXML
-    private TableColumn<StampaRiepilogoS2, String> colResiduoBobine;
+    private TableColumn<StampaRiepilogoS2, String> colDataStampa;
 
     // ------------------------------------------------------------------
     // Pre-selezione filamento (impostata da S3 prima di navigare a S2)
@@ -169,10 +171,10 @@ public class S2Controller implements Initializable {
 
         // Colonne tabella stampe
         colNomeStampa.setCellValueFactory(new javafx.scene.control.cell.PropertyValueFactory<>("nome"));
+        colDataStampa.setCellValueFactory(new javafx.scene.control.cell.PropertyValueFactory<>("dataStampa"));
         colBobineUsate.setCellValueFactory(new javafx.scene.control.cell.PropertyValueFactory<>("bobineUsate"));
         colPesoTotale.setCellValueFactory(new javafx.scene.control.cell.PropertyValueFactory<>("pesoTotale"));
         colEsitoStampa.setCellValueFactory(new javafx.scene.control.cell.PropertyValueFactory<>("esito"));
-        colResiduoBobine.setCellValueFactory(new javafx.scene.control.cell.PropertyValueFactory<>("residuoBobine"));
 
         // Colonna esito come badge (senza switch expression)
         colEsitoStampa.setCellFactory(new Callback<TableColumn<StampaRiepilogoS2, String>, TableCell<StampaRiepilogoS2, String>>() {
@@ -258,16 +260,53 @@ public class S2Controller implements Initializable {
                 }, new java.util.function.Consumer<List<Stampa3D>>() {
                     @Override
                     public void accept(List<Stampa3D> stampe) {
-                        javafx.collections.ObservableList<StampaRiepilogoS2> stampeRiepilogo = FXCollections.observableArrayList();
-                        for (Stampa3D s : stampe) {
-                            stampeRiepilogo.add(new StampaRiepilogoS2(
-                                s.getId(),
-                                s.getNome(),
-                                s.getEsito() != null ? s.getEsito().name() : "-",
-                                s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0"
-                            ));
-                        }
-                        tabellaStampe.setItems(stampeRiepilogo);
+                        // Carica le bobine usate da ogni stampa (una sola richiesta)
+                        EsecutoreAsincrono.esegui(new java.util.concurrent.Callable<Map<Long, List<StampaFilamentoDettaglio>>>() {
+                            @Override
+                            public Map<Long, List<StampaFilamentoDettaglio>> call() throws Exception {
+                                return client.getFilamentiPerTutteLeStampe();
+                            }
+                        }, new java.util.function.Consumer<Map<Long, List<StampaFilamentoDettaglio>>>() {
+                            @Override
+                            public void accept(Map<Long, List<StampaFilamentoDettaglio>> filamentiPerStampa) {
+                                javafx.collections.ObservableList<StampaRiepilogoS2> stampeRiepilogo = FXCollections.observableArrayList();
+                                DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+                                for (Stampa3D s : stampe) {
+                                    String bobineTexto = "-";
+                                    List<StampaFilamentoDettaglio> bobine = filamentiPerStampa.get(s.getId());
+                                    if (bobine != null && !bobine.isEmpty()) {
+                                        StringBuilder sb = new StringBuilder();
+                                        boolean primo = true;
+                                        for (StampaFilamentoDettaglio b : bobine) {
+                                            if (!primo) {
+                                                sb.append(", ");
+                                            }
+                                            primo = false;
+                                            sb.append(b.formattaRiepilogo());
+                                        }
+                                        bobineTexto = sb.toString();
+                                    }
+                                    String dataTexto = "-";
+                                    if (s.getDataCreazione() != null) {
+                                        dataTexto = fmt.format(s.getDataCreazione());
+                                    }
+                                    stampeRiepilogo.add(new StampaRiepilogoS2(
+                                        s.getId(),
+                                        s.getNome(),
+                                        s.getEsito() != null ? s.getEsito().name() : "-",
+                                        s.getConsumoTotaleFilamento() != null ? s.getConsumoTotaleFilamento().toString() : "0",
+                                        bobineTexto,
+                                        dataTexto
+                                    ));
+                                }
+                                tabellaStampe.setItems(stampeRiepilogo);
+                            }
+                        }, new java.util.function.Consumer<String>() {
+                            @Override
+                            public void accept(String errore) {
+                                labelMessaggio.setText("Errore caricamento bobine stampe: " + errore);
+                            }
+                        });
                     }
                 }, new java.util.function.Consumer<String>() {
                     @Override
@@ -444,15 +483,16 @@ public class S2Controller implements Initializable {
         private final String bobineUsate;
         private final String pesoTotale;
         private final String esito;
-        private final String residuoBobine;
+        private final String dataStampa;
 
-        public StampaRiepilogoS2(Long id, String nome, String esito, String pesoTotale) {
+        public StampaRiepilogoS2(Long id, String nome, String esito, String pesoTotale,
+                                 String bobineUsate, String dataStampa) {
             this.id = id;
             this.nome = nome;
             this.esito = esito;
             this.pesoTotale = pesoTotale;
-            this.bobineUsate = "-";
-            this.residuoBobine = "-";
+            this.bobineUsate = bobineUsate;
+            this.dataStampa = dataStampa;
         }
 
         public Long getId() {
@@ -475,8 +515,8 @@ public class S2Controller implements Initializable {
             return esito;
         }
 
-        public String getResiduoBobine() {
-            return residuoBobine;
+        public String getDataStampa() {
+            return dataStampa;
         }
     }
 }

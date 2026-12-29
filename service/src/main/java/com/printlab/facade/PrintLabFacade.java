@@ -1,5 +1,6 @@
 package com.printlab.facade;
 
+import com.printlab.controller.dto.StampaFilamentoDettaglioDto;
 import com.printlab.model.Filamento;
 import com.printlab.model.Stampa3D;
 import com.printlab.model.StampaFilamento;
@@ -365,6 +366,30 @@ public class PrintLabFacade {
     public Stampa3D trovaStampaPerId(Long id) {
         return stampaService.trovaPerId(id)
                 .orElseThrow(() -> new IllegalArgumentException("Stampa id " + id + " non trovata"));
+    }
+
+    /**
+     * Restituisce le bobine utilizzate da una determinata stampa.
+     *
+     * @param idStampa id della stampa (non {@code null})
+     * @return lista di {@link StampaFilamentoDettaglioDto} (mai {@code null})
+     * @throws IllegalArgumentException se la stampa non esiste
+     */
+    @Transactional(readOnly = true)
+    public List<StampaFilamentoDettaglioDto> trovaFilamentiPerStampa(Long idStampa) {
+        return stampaService.trovaFilamentiPerStampa(idStampa);
+    }
+
+    /**
+     * Restituisce tutte le associazioni stampa-filamento raggruppate per id
+     * stampa, senza query N+1.
+     *
+     * @return mappa {@code idStampa -> lista di StampaFilamentoDettaglioDto}
+     *         (mai {@code null})
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, List<StampaFilamentoDettaglioDto>> trovaFilamentiPerTutteLeStampe() {
+        return stampaService.trovaFilamentiPerTutteLeStampe();
     }
 
     // ------------------------------------------------------------------

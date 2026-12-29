@@ -4,6 +4,7 @@ import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
 import com.printlab.app.model.Filamento;
 import com.printlab.app.model.Stampa3D;
+import com.printlab.app.model.StampaFilamentoDettaglio;
 import com.printlab.app.model.enums.EsitoStampa;
 import com.printlab.app.model.enums.Materiale;
 import com.printlab.app.model.enums.ProblemaComune;
@@ -272,6 +273,54 @@ public class PrintLabClient {
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         verificaRisposta(response);
         return gson.fromJson(response.body(), Stampa3D.class);
+    }
+
+    // ------------------------------------------------------------------
+    // Stampe - filamenti utilizzati
+    // ------------------------------------------------------------------
+
+    /**
+     * Restituisce le bobine utilizzate da una determinata stampa 3D.
+     *
+     * @param idStampa id della stampa
+     * @return elenco di {@link StampaFilamentoDettaglio} (mai {@code null})
+     * @throws ServizioException se il backend restituisce un errore (es. 404)
+     * @throws IOException       se la richiesta HTTP fallisce
+     * @throws InterruptedException se il thread è interrotto
+     */
+    public List<StampaFilamentoDettaglio> getFilamentiPerStampa(long idStampa)
+            throws ServizioException, IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/stampe/" + idStampa + "/filamenti"))
+                .GET()
+                .timeout(java.time.Duration.ofSeconds(10))
+                .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        verificaRisposta(response);
+        Type listType = new TypeToken<List<StampaFilamentoDettaglio>>() {}.getType();
+        return gson.fromJson(response.body(), listType);
+    }
+
+    /**
+     * Restituisce una mappa che associa a ogni ID stampa l'elenco delle bobine
+     * utilizzate, deserializzata come {@code Map<Long, List<StampaFilamentoDettaglio>>}.
+     *
+     * @return mappa idStampa -> elenco bobine (mai {@code null})
+     * @throws ServizioException se il backend restituisce un errore
+     * @throws IOException       se la richiesta HTTP fallisce
+     * @throws InterruptedException se il thread è interrotto
+     */
+    public Map<Long, List<StampaFilamentoDettaglio>> getFilamentiPerTutteLeStampe()
+            throws ServizioException, IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/stampe/filamenti"))
+                .GET()
+                .timeout(java.time.Duration.ofSeconds(10))
+                .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        verificaRisposta(response);
+        Type mapType = new TypeToken<Map<Long, List<StampaFilamentoDettaglio>>>() {}.getType();
+        return gson.fromJson(response.body(), mapType);
     }
 
     // ------------------------------------------------------------------

@@ -1,5 +1,6 @@
 package com.printlab.service;
 
+import com.printlab.controller.dto.StampaFilamentoDettaglioDto;
 import com.printlab.model.Filamento;
 import com.printlab.model.Stampa3D;
 import com.printlab.model.StampaFilamento;
@@ -14,7 +15,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -196,5 +201,72 @@ public class StampaService {
             throw new IllegalArgumentException("Stampa id " + idStampa + " non trovata");
         }
         return stampaFilamentoRepository.sommaPesoConsumatoPerStampa(idStampa);
+    }
+
+    // ------------------------------------------------------------------
+    // Filamenti usati da una stampa (nuovi endpoint REST)
+    // ------------------------------------------------------------------
+
+    /**
+     * Restituisce le bobine utilizzate da una determinata stampa, con nome,
+     * materiale e peso consumato per ciascuna.
+     *
+     * @param idStampa id della stampa (non {@code null})
+     * @return lista di {@link StampaFilamentoDettaglioDto} (mai {@code null})
+     * @throws IllegalArgumentException se la stampa non esiste
+     */
+    @Transactional(readOnly = true)
+    public List<StampaFilamentoDettaglioDto> trovaFilamentiPerStampa(Long idStampa) {
+        if (!stampaRepository.existsById(idStampa)) {
+            throw new IllegalArgumentException("Stampa id " + idStampa + " non trovata");
+        }
+
+        List<StampaFilamento> associazioni = stampaFilamentoRepository.findByIdStampa(idStampa);
+        List<StampaFilamentoDettaglioDto> risultato = new ArrayList<>();
+        for (StampaFilamento sf : associazioni) {
+            Filamento filamento = filamentoRepository.findById(sf.getIdFilamento()).orElse(null);
+            if (filamento != null) {
+                risultato.add(new StampaFilamentoDettaglioDto(
+                        filamento.getId(),
+                        filamento.getNome(),
+                        filamento.getMateriale().name(),
+                        sf.getPesoConsumato()
+                ));
+            }
+        }
+        return risultato;
+    }
+
+    /**
+     * Restituisce tutte le associazioni stampa-filamento raggruppate per id
+     * stampa, senza query N+1: carica tutti i filamenti in una mappa e tutte
+     * le associazioni in un'unica query.
+     *
+     * @return mappa {@code idStampa -> lista di StampaFilamentoDettaglioDto}
+     *         (mai {@code null})
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, List<StampaFilamentoDettaglioDto>> trovaFilamentiPerTutteLeStampe() {
+        Map<Long, Filamento> filamentiMap = new HashMap<>();
+        for (Filamento f : filamentoRepository.findAll()) {
+            filamentiMap.put(f.getId(), f);
+        }
+
+        List<StampaFilamento> associazioni = stampaFilamentoRepository.findAll();
+        Map<Long, List<StampaFilamentoDettaglioDto>> risultato = new LinkedHashMap<>();
+        for (StampaFilamento sf : associazioni) {
+            Filamento filamento = filamentiMap.get(sf.getIdFilamento());
+            if (filamento == null) {
+                continue;
+            }
+            StampaFilamentoDettaglioDto dto = new StampaFilamentoDettaglioDto(
+                    filamento.getId(),
+                    filamento.getNome(),
+                    filamento.getMateriale().name(),
+                    sf.getPesoConsumato()
+            );
+            risultato.computeIfAbsent(sf.getIdStampa(), k -> new ArrayList<>()).add(dto);
+        }
+        return risultato;
     }
 }

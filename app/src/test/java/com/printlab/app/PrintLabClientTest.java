@@ -3,6 +3,7 @@ package com.printlab.app;
 import com.google.gson.Gson;
 import com.printlab.app.model.Filamento;
 import com.printlab.app.model.Stampa3D;
+import com.printlab.app.model.StampaFilamentoDettaglio;
 import com.printlab.app.model.enums.EsitoStampa;
 import com.printlab.app.model.enums.Materiale;
 import com.printlab.app.model.enums.ProblemaComune;
@@ -357,6 +358,68 @@ class PrintLabClientTest {
                 () -> client.getFilamenti());
         assertEquals(500, ex.getStatusCode());
         assertEquals("Errore del servizio", ex.getMessage());
+    }
+
+    @Test
+    @DisplayName("getFilamentiPerStampa: 200 parsing DTO e 404 lancia ServizioException")
+    void getFilamentiPerStampa200EParsingDto() throws Exception {
+        rispondo(200, """
+            [
+              {"idFilamento":5,"nomeFilamento":"PETG Trasparente","materiale":"PETG","pesoConsumato":150},
+              {"idFilamento":6,"nomeFilamento":"PETG Verde","materiale":"PETG","pesoConsumato":150}
+            ]
+            """);
+
+        List<StampaFilamentoDettaglio> filamenti = client.getFilamentiPerStampa(3);
+
+        assertEquals(2, filamenti.size());
+        StampaFilamentoDettaglio primo = filamenti.get(0);
+        assertEquals(5L, primo.getIdFilamento());
+        assertEquals("PETG Trasparente", primo.getNomeFilamento());
+        assertEquals("PETG", primo.getMateriale());
+        assertEquals(new BigDecimal("150"), primo.getPesoConsumato());
+        assertEquals("PETG Trasparente (150g)", primo.formattaRiepilogo());
+
+        RichiestaCatturata req = ultimaRicezione();
+        assertEquals("GET", req.metodo);
+        assertEquals("/stampe/3/filamenti", req.path);
+
+        // 404 -> ServizioException
+        rispondo(404, "{\"errore\":\"Stampa id 99999 non trovata\"}");
+        ServizioException ex = assertThrows(ServizioException.class,
+                () -> client.getFilamentiPerStampa(99999));
+        assertEquals(404, ex.getStatusCode());
+    }
+
+    @Test
+    @DisplayName("getFilamentiPerTutteLeStampe: 200 parsing Map<Long, List<StampaFilamentoDettaglio>>")
+    void getFilamentiPerTutteLeStampe200EParsingMappa() throws Exception {
+        rispondo(200, """
+            {
+              "3": [
+                {"idFilamento":5,"nomeFilamento":"PETG Trasparente","materiale":"PETG","pesoConsumato":150},
+                {"idFilamento":6,"nomeFilamento":"PETG Verde","materiale":"PETG","pesoConsumato":150}
+              ],
+              "1": [
+                {"idFilamento":1,"nomeFilamento":"PLA Bianco","materiale":"PLA","pesoConsumato":40}
+              ]
+            }
+            """);
+
+        Map<Long, List<StampaFilamentoDettaglio>> mappa = client.getFilamentiPerTutteLeStampe();
+
+        assertEquals(2, mappa.size());
+        assertTrue(mappa.containsKey(3L));
+        assertEquals(2, mappa.get(3L).size());
+        assertTrue(mappa.containsKey(1L));
+        assertEquals(1, mappa.get(1L).size());
+        StampaFilamentoDettaglio f = mappa.get(1L).get(0);
+        assertEquals("PLA Bianco", f.getNomeFilamento());
+        assertEquals("PLA", f.getMateriale());
+
+        RichiestaCatturata req = ultimaRicezione();
+        assertEquals("GET", req.metodo);
+        assertEquals("/stampe/filamenti", req.path);
     }
 
     @Test

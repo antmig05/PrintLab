@@ -458,6 +458,54 @@ class ApiTest {
     }
 
     // ------------------------------------------------------------
+    // Nuovi endpoint: bobine usate per stampa
+    // ------------------------------------------------------------
+
+    @Test
+    void filamentiPerStampa200E404() throws Exception {
+        Long idStampa = stampaId("Vaso geometrico"); // stampa id 3, usa 3 bobine PETG
+
+        // GET /stampe/{id}/filamenti -> 200 con elenco non vuoto
+        MvcResult result = mockMvc.perform(get("/stampe/{id}/filamenti", idStampa))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonArray array = JsonParser.parseString(result.getResponse().getContentAsString()).getAsJsonArray();
+        assertFalse(array.isEmpty(), "l'elenco delle bobine non deve essere vuoto");
+        assertEquals(3, array.size(), "Vaso geometrico usa 3 bobine");
+        for (JsonElement elemento : array) {
+            JsonObject dto = elemento.getAsJsonObject();
+            assertTrue(dto.has("idFilamento"), "deve contenere idFilamento");
+            assertTrue(dto.has("nomeFilamento"), "deve contenere nomeFilamento");
+            assertTrue(dto.has("materiale"), "deve contenere materiale");
+            assertTrue(dto.has("pesoConsumato"), "deve contenere pesoConsumato");
+            assertFalse(dto.get("idFilamento").isJsonNull());
+            assertFalse(dto.get("nomeFilamento").isJsonNull());
+            assertFalse(dto.get("materiale").isJsonNull());
+            assertFalse(dto.get("pesoConsumato").isJsonNull());
+        }
+
+        // GET /stampe/99999/filamenti -> 404
+        mockMvc.perform(get("/stampe/{id}/filamenti", ID_INESISTENTE))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void filamentiPerTutteLeStampe200ConMappa() throws Exception {
+        Long idVasoGeometrico = stampaId("Vaso geometrico");
+
+        // GET /stampe/filamenti -> 200 con mappa
+        MvcResult result = mockMvc.perform(get("/stampe/filamenti"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonObject mappa = JsonParser.parseString(result.getResponse().getContentAsString()).getAsJsonObject();
+        assertTrue(mappa.has(String.valueOf(idVasoGeometrico)),
+                "la mappa deve contenere la chiave per Vaso geometrico: " + mappa);
+        JsonArray filamentiVaso = mappa.getAsJsonArray(String.valueOf(idVasoGeometrico));
+        assertNotNull(filamentiVaso);
+        assertEquals(3, filamentiVaso.size(), "Vaso geometrico deve avere 3 filamenti associati");
+    }
+
+    // ------------------------------------------------------------
     // RF-6 / CA5-3: POST /api/diagnosis con LLM mockato
     // ------------------------------------------------------------
 

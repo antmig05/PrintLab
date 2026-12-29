@@ -438,6 +438,86 @@ curl -i http://localhost:8080/stampe/1
 
 ---
 
+### GET /stampe/{id}/filamenti
+Restituisce l'elenco delle bobine di filamento utilizzate da una specifica stampa 3D.
+
+**Request:**
+- `id` - ID della stampa (path parameter)
+
+**Response (successo):**
+```json
+[
+  {
+    "idFilamento": 5,
+    "nomeFilamento": "PETG Trasparente",
+    "materiale": "PETG",
+    "pesoConsumato": 150
+  },
+  {
+    "idFilamento": 6,
+    "nomeFilamento": "PETG Verde",
+    "materiale": "PETG",
+    "pesoConsumato": 150
+  }
+]
+```
+
+**Codici di errore:**
+- `200 OK` - Elenco restituito correttamente (anche se vuoto)
+- `404 Not Found` - ID stampa non esistente
+
+**Esempio curl:**
+```bash
+curl -i http://localhost:8080/stampe/3/filamenti
+```
+
+---
+
+### GET /stampe/filamenti
+Restituisce una mappa che associa a ogni ID stampa l'elenco delle bobine utilizzate.
+Usato da S2 per caricare lo storico in una singola richiesta.
+
+**Request:**
+- Nessun parametro richiesto
+
+**Response (successo):**
+```json
+{
+  "1": [
+    {
+      "idFilamento": 1,
+      "nomeFilamento": "PLA Bianco",
+      "materiale": "PLA",
+      "pesoConsumato": 40
+    },
+    {
+      "idFilamento": 2,
+      "nomeFilamento": "PLA Nero",
+      "materiale": "PLA",
+      "pesoConsumato": 40
+    }
+  ],
+  "3": [
+    {
+      "idFilamento": 5,
+      "nomeFilamento": "PETG Trasparente",
+      "materiale": "PETG",
+      "pesoConsumato": 150
+    }
+  ]
+}
+```
+
+**Codici di errore:**
+- `200 OK` - Mappa restituita correttamente (anche se vuota)
+
+**Esempio curl:**
+```bash
+curl -i http://localhost:8080/stampe/filamenti
+```
+
+---
+
 ## 6. Regole di Business negli Endpoint
 
 ### Punto 5: Tracciamento Consumo Cumulativo per Tipo di Materiale (RB-5)

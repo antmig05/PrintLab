@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.printlab.controller.dto.StampaCreazioneRequest;
+import com.printlab.controller.dto.StampaFilamentoDettaglioDto;
 import com.printlab.facade.PrintLabFacade;
 import com.printlab.model.Stampa3D;
 import com.printlab.model.enums.EsitoStampa;
@@ -157,6 +158,44 @@ public class StampaController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    // ------------------------------------------------------------------
+    // GET /stampe/{id}/filamenti - bobine usate da una stampa
+    // ------------------------------------------------------------------
+
+    /**
+     * Restituisce le bobine di filamento utilizzate da una specifica stampa 3D.
+     *
+     * @param id id della stampa (path parameter)
+     * @return elenco di {@link StampaFilamentoDettaglioDto}, codice {@code 200 OK};
+     *         codice {@code 404 Not Found} se la stampa non esiste
+     */
+    @GetMapping("/{id}/filamenti")
+    public ResponseEntity<List<StampaFilamentoDettaglioDto>> filamentiPerStampa(@PathVariable Long id) {
+        try {
+            List<StampaFilamentoDettaglioDto> filamenti = facade.trovaFilamentiPerStampa(id);
+            return ResponseEntity.ok(filamenti);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // GET /stampe/filamenti - bobine usate da tutte le stampe (mappa)
+    // ------------------------------------------------------------------
+
+    /**
+     * Restituisce una mappa che associa a ogni ID stampa l'elenco delle bobine
+     * utilizzate. Usato dalla UI per caricare lo storico in una singola richiesta.
+     *
+     * @return mappa {@code idStampa -> lista di StampaFilamentoDettaglioDto},
+     *         codice {@code 200 OK}
+     */
+    @GetMapping("/filamenti")
+    public ResponseEntity<Map<Long, List<StampaFilamentoDettaglioDto>>> filamentiPerTutteLeStampe() {
+        Map<Long, List<StampaFilamentoDettaglioDto>> result = facade.trovaFilamentiPerTutteLeStampe();
+        return ResponseEntity.ok(result);
     }
 
     // ------------------------------------------------------------------
