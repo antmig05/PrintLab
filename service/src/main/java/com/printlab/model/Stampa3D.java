@@ -58,9 +58,10 @@ public class Stampa3D {
 
     /**
      * Oggetto JSON strutturato ricevuto dal LLM al termine della diagnosi.
-     * Mappato sul tipo nativo {@code JSON} di MySQL 8.
+     * Mappato su {@code TEXT} per essere compatibile sia con MySQL 8 sia con H2
+     * (i test di Fase 10 eseguono su H2 in memoria senza MySQL).
      */
-    @Column(name = "llm_diagnosis_json", columnDefinition = "JSON")
+    @Column(name = "llm_diagnosis_json", columnDefinition = "TEXT")
     private String llmDiagnosisJson;
 
     @NotNull(message = "Il consumo totale di filamento è obbligatorio")
